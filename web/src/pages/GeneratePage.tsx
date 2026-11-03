@@ -223,11 +223,11 @@ export function GeneratePage({
         Prompt
       </Label>
       {find !== null && <FindReplace query={find} onQuery={setFind} texts={{ prompt: form.prompt, negative: form.negative }} onChange={patch} onClose={() => setFind(null)} />}
-      <PromptEditor value={form.prompt} onChange={(prompt) => patch({ prompt })} placeholder="masterpiece, best quality, 1girl, ..." minHeight="9rem" highlight={find ?? ""} />
+      <PromptEditor value={form.prompt} onChange={(prompt) => patch({ prompt })} placeholder="masterpiece, best quality, 1girl, ..." minHeight="9rem" highlight={find ?? ""} collapsedLines={5} />
       <LoraChips prompt={form.prompt} onChange={(prompt) => patch({ prompt })} onAdd={() => setSheet("lora")} problem={loraProblem} />
 
       <Label tip={rec?.negative ? <PromptTip text={rec.negative} command="/negative" /> : null}>Negative</Label>
-      <PromptEditor value={form.negative} onChange={(negative) => patch({ negative })} placeholder="lowres, bad anatomy, ..." minHeight="6rem" highlight={find ?? ""} />
+      <PromptEditor value={form.negative} onChange={(negative) => patch({ negative })} placeholder="lowres, bad anatomy, ..." minHeight="6rem" highlight={find ?? ""} collapsedLines={5} />
 
       <div className="mt-4">
         <ParamsAccordion value={form} onChange={patch} meta={meta} lastSeed={lastSeed} rec={rec} arch={model?.arch ?? null} />

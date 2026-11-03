@@ -39,6 +39,7 @@ export function PromptEditor({
   lineNumbers = false,
   copyable = false,
   highlight = "",
+  collapsedLines,
 }: {
   value: string;
   onChange?: (v: string) => void;
@@ -52,11 +53,16 @@ export function PromptEditor({
   copyable?: boolean;
   /** 検索中の文言。当たったところに色を付ける */
   highlight?: string;
+  /** フォーカスがないときはこの行数まで縮める (検索中は縮めない) */
+  collapsedLines?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const found = useRef(new Compartment());
   const whitespace = useRef(new Compartment());
+  const collapse = useRef(new Compartment());
+  const [focused, setFocused] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
   const whitespaceVisible = useWhitespaceVisible();
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
@@ -83,8 +89,11 @@ export function PromptEditor({
           tooltips({ parent: document.body }),
           theme,
           found.current.of(foundHighlight(highlight)),
+          collapse.current.of([]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) changeRef.current?.(u.state.doc.toString());
+            if (u.focusChanged) setFocused(u.view.hasFocus);
+            if (collapsedLines && (u.geometryChanged || u.docChanged)) setOverflowing(u.view.contentHeight > u.view.defaultLineHeight * collapsedLines + 1);
           }),
         ],
       }),
@@ -111,6 +120,14 @@ export function PromptEditor({
   useEffect(() => {
     view.current?.dispatch({ effects: whitespace.current.reconfigure(whitespaceVisible ? showWhitespace : []) });
   }, [whitespaceVisible]);
+
+  const collapsed = !!collapsedLines && !focused && !highlight;
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    v.dispatch({ effects: collapse.current.reconfigure(collapsed ? collapseTheme(collapsedLines!, overflowing) : []) });
+    if (collapsed) v.scrollDOM.scrollTop = 0;
+  }, [collapsed, collapsedLines, overflowing]);
 
   // 右上のトークン数 (ワイルドカードは 1 行ずつ別の候補なので出さない)
   const showCount = !lineNumbers;
@@ -150,6 +167,12 @@ export function PromptEditor({
       )}
     </div>
   );
+}
+
+/** 縮めたときの高さ。はみ出しているときは下をぼかして続きがあると分かるようにする */
+function collapseTheme(lines: number, overflowing: boolean) {
+  const fade = overflowing ? "linear-gradient(to bottom, #000 calc(100% - 1.4em), transparent)" : "none";
+  return EditorView.theme({ ".cm-scroller": { maxHeight: `calc(1.65em * ${lines})`, overflow: "hidden", maskImage: fade, WebkitMaskImage: fade } });
 }
 
 const foundMark = Decoration.mark({ class: "pt-found" });
