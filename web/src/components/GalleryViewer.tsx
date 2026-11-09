@@ -178,7 +178,7 @@ export function GalleryViewer({
           )}
 
           {panel && (
-            <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] mx-auto max-h-[62%] max-w-xl overflow-y-auto rounded-t-2xl border-t border-line bg-bg/95 p-4 backdrop-blur">
+            <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] mx-auto max-h-[62%] max-w-xl overflow-y-auto rounded-t-2xl select-text border-t border-line bg-bg/95 p-4 backdrop-blur">
               {!parsed && <p className="text-sm text-muted">読み込み中…</p>}
               {parsed && (
                 <>
