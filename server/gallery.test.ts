@@ -247,7 +247,7 @@ describe("Gallery", () => {
   });
 
   describe("削除と整理 (ゴミ箱フォルダへの移動)", () => {
-    it("1 枚消すと元画像ごとゴミ箱へ (フォルダの構造を保つ)。ゴミ箱の中身を数えて、空にできる", async () => {
+    it("1 枚消すと元画像ごとゴミ箱へ (フォルダの構造を保つ)", async () => {
       const g = gallery();
       const r = await g.remove(files.grid1);
       expect(r.moved).toBe(3);
@@ -256,11 +256,7 @@ describe("Gallery", () => {
       expect(dir).toMatch(/-delete$/);
       expect(existsSync(join(trash, dir, "grids", "2026-10-01", basename(files.grid1)))).toBe(true);
       expect(existsSync(join(trash, dir, "images", "2026-10-01", basename(files.img1a)))).toBe(true);
-      expect(await g.trashInfo()).toMatchObject({ dir: trash, files: 3 });
       expect((await g.list({ kind: "grid", offset: 0, limit: 90 })).total).toBe(4);
-      await g.emptyTrash();
-      expect(existsSync(trash)).toBe(false);
-      expect(await g.trashInfo()).toEqual({ dir: trash, files: 0, bytes: 0 });
     });
 
     it("管理しているフォルダの外は触らない", async () => {

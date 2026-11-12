@@ -11,7 +11,7 @@ export const tabs: Tab[] = ["generate", "gallery", "models", "cleanup", "wildcar
 /** id が null のものは準備中 */
 const extras: { id: Tab | null; icon: IconDefinition; label: string }[] = [
   { id: "models", icon: faCubes, label: "モデルの設定" },
-  { id: "cleanup", icon: faBroom, label: "ギャラリー整理" },
+  { id: "cleanup", icon: faBroom, label: "ゴミ整理" },
   { id: "wildcards", icon: faShuffle, label: "ワイルドカード" },
   { id: "translations", icon: faLanguage, label: "タグの訳" },
   { id: "forge", icon: faHeartPulse, label: "Forge 起動・診断" },

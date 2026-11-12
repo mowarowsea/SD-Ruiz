@@ -39,8 +39,9 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 | `jobs.ts` | 生成ジョブ (同時 1 件)。リクエストの組み立て、`data/last/` の保存と復元 | Forge (txt2img) |
 | `speed.ts` | 高速化 / DMD2 / PAG / APG。フォームの値は変えず、Forge に送る直前に差し替える | なし |
 | `precheck.ts` | 生成前の確認 (Checkpoint / TE・VAE / LoRA / 拡張が Forge にあるか) | Forge (一覧) |
-| `gallery.ts` | 出力フォルダの走査、grid↔元画像の対応、保管庫 (Saved) への出し入れ、整理、ゴミ箱 | ファイル、IIB の API と `iib.db` (読み取り専用) |
-| `library.ts` | モデルの付随ファイル (プレビュー・`cm-info.json`・`civitai.info`)、safetensors のヘッダからのベースモデル推定、モデルの削除 | ファイル、sharp |
+| `gallery.ts` | 出力フォルダの走査、grid↔元画像の対応、保管庫 (Saved) への出し入れ、整理 (ゴミ箱への移動) | ファイル、IIB の API と `iib.db` (読み取り専用) |
+| `library.ts` | モデルの付随ファイル (プレビュー・`cm-info.json`・`civitai.info`)、safetensors のヘッダからのベースモデル推定 | ファイル、sharp |
+| `trash.ts` | ゴミ箱フォルダ: モデルの移動、中身の一覧 (画像・モデル・ワイルドカード)、完全な削除、元の場所への復元 | ファイル |
 | `base.ts` | ベースモデル名の正規化 (`familyOf`) と中身の構造 (`archOf`)、組み込みの既定 | なし |
 | `prefs.ts` | お気に入り・最近・モデルごと / ベースモデルごとの設定 (`data/prefs.json`) | ファイル |
 | `recommend.ts` | Civitai の説明文と作例 → Groq で推奨設定の JSON に。`data/recommended.json` と作例画像 | Civitai、Groq、ファイル (SHA256 で数 GB 読むことがある) |

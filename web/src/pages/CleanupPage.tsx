@@ -1,5 +1,7 @@
+import { faCube, faImage, faRotateLeft, faShuffle, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useCallback, useEffect, useState } from "react";
-import { api, type CleanupPreview, formatBytes } from "../api";
+import { api, type CleanupPreview, formatBytes, type TrashItem, type TrashList } from "../api";
 import { Heading } from "../components/Heading";
 
 const startOfToday = () => {
@@ -8,14 +10,29 @@ const startOfToday = () => {
   return d.getTime();
 };
 
+type Group = "image" | "model" | "wildcard";
+const groups: { id: Group; label: string }[] = [
+  { id: "image", label: "画像" },
+  { id: "model", label: "モデル" },
+  { id: "wildcard", label: "ワイルドカード" },
+];
+const groupOf = (i: TrashItem): Group => (i.kind === "checkpoint" || i.kind === "lora" ? "model" : i.kind);
+
+const formatAt = (at: number | null) => {
+  if (at === null) return null;
+  const d = new Date(at);
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
 /**
- * ギャラリー整理: タグの付いていない grid と画像をまとめてゴミ箱フォルダへ移す。
- * タグを付けたものは保管庫にあるので対象外。ゴミ箱を空にするまでは元に戻せる
+ * ゴミ整理: タグの付いていない grid と画像をまとめてゴミ箱フォルダへ移す。ゴミ箱の中身 (画像・モデル・ワイルドカード) を
+ * 種類ごとに完全に削除するか、元の場所へ戻す
  */
 export function CleanupPage() {
   const [keepToday, setKeepToday] = useState(true);
   const [preview, setPreview] = useState<CleanupPreview | null>(null);
-  const [trash, setTrash] = useState<{ dir: string; files: number; bytes: number } | null>(null);
+  const [trash, setTrash] = useState<TrashList | null>(null);
+  const [group, setGroup] = useState<Group>("image");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const keepSince = () => (keepToday ? startOfToday() : Date.now());
@@ -58,18 +75,43 @@ export function CleanupPage() {
     void act("移動中…", async () => `${(await api.migrateTagged()).moved.toLocaleString()} 件を保管庫へ移しました`);
   };
 
-  const empty = () => {
-    if (!trash || !confirm(`ゴミ箱フォルダの ${trash.files.toLocaleString()} 件 (${formatBytes(trash.bytes)}) を完全に削除します。元に戻せません。よろしいですか？`)) return;
+  const remove = (items: TrashItem[], what: string) => {
+    const bytes = items.reduce((s, i) => s + i.bytes, 0);
+    if (!items.length || !confirm(`${what} (${formatBytes(bytes)}) を完全に削除します。元に戻せません。よろしいですか？`)) return;
+    void act("削除中…", async () => {
+      const r = await api.deleteTrash(items.map((i) => i.id));
+      return `${r.deleted.toLocaleString()} 件 (${formatBytes(r.bytes)}) を完全に削除しました`;
+    });
+  };
+
+  const restore = (item: TrashItem) =>
+    void act("戻しています…", async () => {
+      const r = await api.restoreTrash([item.id]);
+      if (r.failed.length) throw new Error(`${item.name} を戻せませんでした: ${r.failed[0].error}`);
+      return `${item.name} を元の場所へ戻しました`;
+    });
+
+  const emptyAll = () => {
+    if (!trash) return;
+    const files = trash.items.reduce((s, i) => s + i.files, 0) + trash.other.files;
+    const bytes = trash.items.reduce((s, i) => s + i.bytes, 0) + trash.other.bytes;
+    if (!confirm(`ゴミ箱フォルダの ${files.toLocaleString()} 件 (${formatBytes(bytes)}) を全部、完全に削除します。元に戻せません。よろしいですか？`)) return;
     void act("削除中…", async () => {
       await api.emptyTrash();
       return "ゴミ箱を空にしました";
     });
   };
 
+  const shown = trash?.items.filter((i) => groupOf(i) === group) ?? [];
+  const label = groups.find((g) => g.id === group)!.label;
+
   return (
     <div className="pb-24">
-      <Heading as="h1" info="タグの付いていない grid と画像を、まとめてゴミ箱フォルダへ移します。タグを付けたもの (Like / useful / temp など) は保管庫 (Saved) にあるので対象外です。ゴミ箱を空にするまでは元に戻せます。">
-        ギャラリー整理
+      <Heading
+        as="h1"
+        info="タグの付いていない grid と画像を、まとめてゴミ箱フォルダへ移します。タグを付けたもの (Like / useful / temp など) は保管庫 (Saved) にあるので対象外です。ゴミ箱フォルダには、ギャラリー・モデル・ワイルドカードで削除したものが入ります。完全に削除するまでは元の場所へ戻せます。"
+      >
+        ゴミ整理
       </Heading>
 
       {preview && preview.taggedGrids + preview.taggedImages > 0 && (
@@ -87,6 +129,7 @@ export function CleanupPage() {
       )}
 
       <section className="mb-4 rounded-2xl border border-line bg-surface p-4">
+        <Heading info="タグの付いていない grid と画像を、元画像ごとゴミ箱フォルダへ移します。">タグなしの画像を片付ける</Heading>
         <label className="mb-3 flex items-center gap-2 text-sm">
           <input type="checkbox" checked={keepToday} onChange={(e) => setKeepToday(e.target.checked)} className="size-4 accent-[#c99bab]" />
           今日の分は残す
@@ -109,18 +152,90 @@ export function CleanupPage() {
       </section>
 
       <section className="rounded-2xl border border-line bg-surface p-4">
-        <Heading info={`場所: ${trash?.dir ?? "…"}\n「ゴミ箱を空にする」で完全に削除します。`}>ゴミ箱フォルダ</Heading>
-        {trash && (
-          <p className="mb-3 text-sm">
-            {trash.files.toLocaleString()} 件 · {formatBytes(trash.bytes)}
+        <Heading info={`場所: ${trash?.dir ?? "…"}\n「戻す」で元の場所へ戻します (同じ名前があるときは戻しません)。ゴミ箱のアイコンで完全に削除します。`}>ゴミ箱フォルダ</Heading>
+
+        <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-surface2 p-1">
+          {groups.map((g) => {
+            const items = trash?.items.filter((i) => groupOf(i) === g.id) ?? [];
+            return (
+              <button key={g.id} onClick={() => setGroup(g.id)} className={`rounded-lg py-1.5 text-xs ${group === g.id ? "bg-surface text-accent shadow-sm" : "text-muted"}`}>
+                {g.label}
+                <span className="block text-[10px]">{trash ? `${items.length} · ${formatBytes(items.reduce((s, i) => s + i.bytes, 0))}` : "…"}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {!trash ? (
+          <p className="py-4 text-center text-sm text-muted">読み込んでいます…</p>
+        ) : shown.length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted">{label}はありません</p>
+        ) : (
+          <ul className="mb-3 divide-y divide-line">
+            {shown.map((item) => (
+              <TrashRow key={item.id} item={item} disabled={!!busy} onRestore={() => restore(item)} onDelete={() => remove([item], item.name)} />
+            ))}
+          </ul>
+        )}
+
+        {shown.length > 0 && (
+          <button onClick={() => remove(shown, `${label} ${shown.length} 件`)} disabled={!!busy} className="mb-2 w-full rounded-xl border border-danger/60 py-2.5 text-sm text-danger disabled:opacity-40">
+            {label}を全部、完全に削除
+          </button>
+        )}
+        {trash && trash.other.files > 0 && (
+          <p className="mb-2 text-xs text-muted">
+            ほかに {trash.other.files.toLocaleString()} 件 ({formatBytes(trash.other.bytes)}) のファイルがあります (付随ファイルだけ残ったものなど)。「ゴミ箱を空にする」で消えます。
           </p>
         )}
-        <button onClick={empty} disabled={!trash?.files || !!busy} className="w-full rounded-xl border border-danger/60 py-2.5 text-sm text-danger disabled:opacity-40">
-          ゴミ箱を空にする (完全に削除)
+        <button
+          onClick={emptyAll}
+          disabled={!trash || (!trash.items.length && !trash.other.files) || !!busy}
+          className="w-full rounded-xl py-2 text-xs text-danger disabled:opacity-40"
+        >
+          ゴミ箱を空にする (全部を完全に削除)
         </button>
       </section>
 
       {message && <p className={`mt-3 text-sm break-words ${message.error ? "text-danger" : "text-accent"}`}>{message.text}</p>}
     </div>
+  );
+}
+
+function TrashRow({ item, disabled, onRestore, onDelete }: { item: TrashItem; disabled: boolean; onRestore: () => void; onDelete: () => void }) {
+  const [broken, setBroken] = useState(false);
+  const icon = item.kind === "image" ? faImage : item.kind === "wildcard" ? faShuffle : faCube;
+  const detail = [
+    item.kind === "checkpoint" ? "Checkpoint" : item.kind === "lora" ? "LoRA" : item.kind === "image" ? `${item.label === "cleanup" ? "整理" : "削除"} · ${item.files.toLocaleString()} 枚` : null,
+    formatBytes(item.bytes),
+    formatAt(item.at),
+  ].filter(Boolean);
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface2 text-muted">
+        {item.preview && !broken ? (
+          <img src={api.trashThumbUrl(item.id)} alt="" loading="lazy" onError={() => setBroken(true)} className="size-full object-cover" />
+        ) : (
+          <FontAwesomeIcon icon={icon} />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm">{item.name}</p>
+        <p className="truncate text-[11px] text-muted">{detail.join(" · ")}</p>
+        {!item.restoreTo && <p className="text-[11px] text-danger">戻す先が分かりません</p>}
+      </div>
+      <button
+        onClick={onRestore}
+        disabled={disabled || !item.restoreTo}
+        title={item.restoreTo ?? undefined}
+        className="flex shrink-0 items-center gap-1 rounded-lg border border-accent/60 px-2.5 py-1.5 text-xs text-accent disabled:opacity-40"
+      >
+        <FontAwesomeIcon icon={faRotateLeft} />
+        戻す
+      </button>
+      <button onClick={onDelete} disabled={disabled} aria-label="完全に削除" className="shrink-0 rounded-lg px-2 py-1.5 text-danger disabled:opacity-40">
+        <FontAwesomeIcon icon={faTrashCan} />
+      </button>
+    </li>
   );
 }

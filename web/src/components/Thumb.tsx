@@ -117,7 +117,7 @@ const removing = new Set<string>();
 
 /**
  * 削除する。ギャラリーでタグの付いた画像に使われているものだけ確認を出し、それ以外はすぐ消す
- * (付随ファイルごとゴミ箱フォルダへ移すので、「ゴミ箱を空にする」までは元に戻せる)。成功したら true
+ * (付随ファイルごとゴミ箱フォルダへ移すので、「ゴミ整理」で完全に削除するまでは元に戻せる)。成功したら true
  */
 export async function confirmDeleteModel(kind: "checkpoint" | "lora", id: string, onError: (msg: string) => void) {
   const k = `${kind}:${id}`;

@@ -163,7 +163,7 @@ export function WildcardsPage() {
     <div className="pb-24">
       <Heading
         as="h1"
-        info={"Dynamic Prompts のワイルドカード (プロンプトに __名前__ と書くと、ファイルの中から 1 行選ばれる)。\n1 行が 1 つの候補で、# で始まる行はコメント。編集欄では生成画面と同じ補完が使えます。\n削除したものはゴミ箱フォルダの wildcards へ移ります。"}
+        info={"Dynamic Prompts のワイルドカード (プロンプトに __名前__ と書くと、ファイルの中から 1 行選ばれる)。\n1 行が 1 つの候補で、# で始まる行はコメント。編集欄では生成画面と同じ補完が使えます。\n削除したものはゴミ箱フォルダへ移り、「ゴミ整理」で元に戻せます。"}
         aside={
           <button onClick={create} className="flex items-center gap-1.5 rounded-lg border border-accent px-3 py-1 text-xs text-accent">
             <FontAwesomeIcon icon={faPlus} />

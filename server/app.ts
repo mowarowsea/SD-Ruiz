@@ -17,11 +17,12 @@ import { ForgeClient, ForgeError } from "./forge.js";
 import { Gallery, type Kind } from "./gallery.js";
 import { type GenerateParams, type Job, JobBusyError, JobManager } from "./jobs.js";
 import { Launcher } from "./launcher.js";
-import { moveModelToTrash, SidecarCache, thumbnail } from "./library.js";
+import { SidecarCache, thumbnail } from "./library.js";
 import { precheck, type PrecheckDeps } from "./precheck.js";
 import { type ModelParams, PrefsStore } from "./prefs.js";
 import { RecommendStore, sampleImagePath } from "./recommend.js";
 import { APG_CFG, dmd2Presets } from "./speed.js";
+import { commonDir, moveModelToTrash, Trash, TrashError } from "./trash.js";
 import { WildcardPreview, Wildcards } from "./wildcards.js";
 
 /** ルートが使う部品。テストでは中身を差し替える */
@@ -34,6 +35,8 @@ export interface AppDeps {
   tags: TagDictionary;
   wildcards: Wildcards;
   launcher: Launcher;
+  /** ゴミ箱の中身。モデルを戻す先の推定に Forge の一覧を使うので、作るのは createApp の中 (差し替えたいときだけ渡す) */
+  trash?: Trash;
 }
 
 /** 設定から本番の部品を作る */
@@ -74,6 +77,7 @@ export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {
   server.setErrorHandler((err, _req, reply) => {
     if (err instanceof ForgeError) return reply.code(502).send({ error: err.message });
     if (err instanceof JobBusyError) return reply.code(409).send({ error: err.message });
+    if (err instanceof TrashError) return reply.code(err.statusCode).send({ error: err.message });
     // バリデーションエラーや不正な JSON など、Fastify が 4xx と判定したもの
     const status = (err as { statusCode?: number }).statusCode;
     if (status && status >= 400 && status < 500) return reply.code(status).send({ error: (err as Error).message });
@@ -147,6 +151,24 @@ export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {
     for (const l of loras) loraPaths.set(l.name, l.path);
     return loras;
   }
+
+  /** 記録の無い古いモデルをゴミ箱から戻す先: Forge の一覧のモデルに共通のフォルダ */
+  async function modelRoot(kind: "checkpoint" | "lora") {
+    const paths = kind === "checkpoint" ? checkpointPaths : loraPaths;
+    if (!paths.size) await (kind === "checkpoint" ? fetchModels() : fetchLoras());
+    return commonDir([...paths.values()]);
+  }
+
+  const trash =
+    deps.trash ??
+    new Trash({
+      dir: () => gallery.trashDir(),
+      imageRoots: () => gallery.trashRoots(),
+      savedDir: () => gallery.savedDir(),
+      imagesRestored: (tags) => gallery.restoredFromTrash(tags),
+      modelRoot,
+      wildcardDir: wildcards.dir,
+    });
 
   // 生成画面の選択肢 (Checkpoint / Sampler / Scheduler) をまとめて返す
   server.get("/api/meta", async () => {
@@ -403,10 +425,35 @@ export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {
 
   server.post<{ Body: { keepSince: number } }>("/api/cleanup/run", { schema: { body: cleanupBody } }, async (req) => gallery.cleanup(req.body.keepSince));
 
-  server.get("/api/trash", async () => gallery.trashInfo());
+  // ---- ゴミ箱 (画像・モデル・ワイルドカード) ----
+
+  server.get("/api/trash", async () => trash.list());
+
+  server.get<{ Querystring: { id: string } }>("/api/trash/thumb", async (req, reply) => {
+    const p = await trash.previewOf(req.query.id ?? "");
+    if (!p) return reply.code(404).send({ error: "プレビューがありません" });
+    return reply.type("image/webp").header("cache-control", "private, max-age=604800").send(await thumbnail(p, 256));
+  });
+
+  const idsBody = { type: "object", required: ["ids"], properties: { ids: { type: "array", items: { type: "string" }, minItems: 1 } } };
+
+  // 選んだものを完全に削除する
+  server.post<{ Body: { ids: string[] } }>("/api/trash/delete", { schema: { body: idsBody } }, async (req) => trash.remove(req.body.ids));
+
+  // 元の場所へ戻す。モデルを戻したら Forge に一覧を読み直してもらう
+  server.post<{ Body: { ids: string[] } }>("/api/trash/restore", { schema: { body: idsBody } }, async (req) => {
+    const r = await trash.restore(req.body.ids);
+    for (const kind of ["checkpoint", "lora"] as const) {
+      if (!r.kinds.includes(kind)) continue;
+      (kind === "checkpoint" ? checkpointPaths : loraPaths).clear();
+      await (kind === "checkpoint" ? forge.refreshCheckpoints() : forge.refreshLoras()).catch((e) => server.log.warn(e));
+    }
+    if (r.kinds.some((k) => k === "checkpoint" || k === "lora")) sidecars.clear();
+    return { restored: r.restored, failed: r.failed };
+  });
 
   server.post("/api/trash/empty", async () => {
-    await gallery.emptyTrash();
+    await trash.empty();
     return { ok: true };
   });
 

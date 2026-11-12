@@ -1,7 +1,8 @@
 // ワイルドカード (Dynamic Prompts の wildcards/ 以下の .txt) の編集。名前は `chara/foo` のように拡張子なしの相対パス
 
 import { existsSync } from "node:fs";
-import { copyFile, mkdir, readFile, readdir, rename, rmdir, stat, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, rmdir, stat, writeFile } from "node:fs/promises";
+import { moveFile, trashStamp, writeOrigin } from "./trash.js";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 export class WildcardError extends Error {
@@ -25,7 +26,7 @@ const countEntries = (text: string) => text.split(/\r?\n/).filter((l) => l.trim(
 export class Wildcards {
   constructor(
     readonly dir: string | null,
-    /** 削除したものを移すフォルダ (ギャラリーと同じゴミ箱フォルダの中) */
+    /** 削除したものを移すフォルダ (画像・モデルと同じゴミ箱フォルダの中) */
     private trashDir: () => Promise<string>,
   ) {}
 
@@ -115,15 +116,9 @@ export class Wildcards {
     const { name: n, path } = this.path(name);
     if (!existsSync(path)) throw new WildcardError(`見つかりません: ${n}`, 404);
     let dest = join(await this.trashDir(), "wildcards", `${n}.txt`);
-    if (existsSync(dest)) dest = dest.replace(/\.txt$/, `-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.txt`);
-    await mkdir(dirname(dest), { recursive: true });
-    // 別のドライブなら rename できないので、コピーしてから消す
-    try {
-      await rename(path, dest);
-    } catch {
-      await copyFile(path, dest);
-      await unlink(path);
-    }
+    if (existsSync(dest)) dest = dest.replace(/\.txt$/, `-${trashStamp()}.txt`);
+    await moveFile(path, dest);
+    await writeOrigin(dest, path);
     await this.pruneEmpty(dirname(path));
     return { ok: true };
   }

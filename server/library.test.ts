@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { moveModelToTrash, readSidecar, SidecarCache } from "./library.js";
+import { readSidecar, SidecarCache } from "./library.js";
 import { tempDir } from "./testing/tmp.js";
 
 let tmp: ReturnType<typeof tempDir>;
@@ -86,32 +86,5 @@ describe("SidecarCache", () => {
     expect(cache.get(model).preview).toBeNull();
     cache.clear();
     expect(cache.get(model).preview).toBe(join(tmp.dir, "foo.png"));
-  });
-});
-
-describe("moveModelToTrash", () => {
-  it("本体と名前の決まった付随ファイルだけを移す (foo.v2.safetensors は巻き込まない)", async () => {
-    const dir = join(tmp.dir, "Lora");
-    mkdirSync(dir);
-    for (const f of ["foo.safetensors", "foo.preview.png", "foo.cm-info.json", "foo.json", "foo.v2.safetensors", "foo.v2.png", "bar.safetensors"]) writeFileSync(join(dir, f), "");
-    const dest = join(tmp.dir, "Trash", "models", "Lora");
-    expect(await moveModelToTrash(join(dir, "foo.safetensors"), dest)).toEqual({ files: 4 });
-    expect(readdirSync(dir).sort()).toEqual(["bar.safetensors", "foo.v2.png", "foo.v2.safetensors"]);
-    expect(readdirSync(dest).sort()).toEqual(["foo.cm-info.json", "foo.json", "foo.preview.png", "foo.safetensors"]);
-  });
-
-  it("同じ名前を前にも捨てていたら日時のフォルダに分ける", async () => {
-    const dir = join(tmp.dir, "Lora");
-    mkdirSync(dir);
-    const dest = join(tmp.dir, "Trash");
-    writeFileSync(join(dir, "foo.safetensors"), "1");
-    await moveModelToTrash(join(dir, "foo.safetensors"), dest);
-    writeFileSync(join(dir, "foo.safetensors"), "2");
-    await moveModelToTrash(join(dir, "foo.safetensors"), dest);
-    const entries = readdirSync(dest);
-    expect(entries).toHaveLength(2);
-    const sub = entries.find((e) => e !== "foo.safetensors")!;
-    expect(sub).toMatch(/^\d{4}-\d{2}-\d{2}T/);
-    expect(existsSync(join(dest, sub, "foo.safetensors"))).toBe(true);
   });
 });

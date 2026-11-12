@@ -3,7 +3,7 @@
 // - ファイル一覧: 出力フォルダ (grid / 単体画像) を直接読む (IIB の検索 API は重く、ページ送りで重複も出るため)
 // - 出力フォルダのタグ: IIB の DB (iib.db) を読み取り専用で参照する (保管庫を使う前に IIB で付けた分)
 // - サムネイル・生成情報・プロンプト検索: IIB の API
-// - 削除・整理: SD-Ruiz のゴミ箱フォルダへ移動する (完全に消すのは「ゴミ箱を空にする」だけ)
+// - 削除・整理: SD-Ruiz のゴミ箱フォルダへ移動する (ゴミ箱の中身の一覧・完全な削除・復元は trash.ts)
 // - 保管庫 (Saved): タグ (Like / useful / temp など) を付けたものを移しておくフォルダ (Forge の「Save」ボタンの保存先と同じ)。
 //   整理の対象にはならない。タグが全部外れたら出力フォルダへ戻す。保管庫のタグは保管庫の中の JSON に持つ (IIB では付けられないため)
 //   名前は Forge の Save に合わせ、grid は "2026-10-01_grid-0020.jpg"、元画像は "<grid の名前>_<元の名前>"
@@ -13,11 +13,12 @@
 // 「1 つ前の grid から、この grid までの間に保存された単体画像」とみなす (Forge は単体画像を書いたあとに grid を書く)。
 // バッチ 1 の生成 (grid なし) を取り違えないよう、grid との時間差と Seed でも絞る。
 
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { open, readdir, stat } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { Worker } from "node:worker_threads";
 import { ForgeError } from "./forge.js";
+import { trashStamp, writeBatchRecord } from "./trash.js";
 
 export type Kind = "grid" | "image";
 
@@ -739,8 +740,17 @@ export class Gallery {
     const f = await this.getFolders();
     const saved = await this.savedDir();
     const roots = [...f.grid, ...f.image, saved];
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-    const dest = join(await this.trashDir(), `${stamp}-${label}`);
+    // 同じ秒に 2 回消しても別のバッチにする (戻すときにバッチの記録が混ざらないよう)
+    const stamp = trashStamp();
+    let dest = join(await this.trashDir(), `${stamp}-${label}`);
+    for (let n = 2; existsSync(dest); n++) dest = join(await this.trashDir(), `${stamp}_${n}-${label}`);
+    // 保管庫から出すとタグの記録が消えるので、元に戻すときのためにバッチの中に書いておく
+    const store = await this.savedTags();
+    const savedTags: Record<string, number[]> = {};
+    for (const p of paths) {
+      const ids = under(p, saved) ? store.get(basename(p)) : undefined;
+      if (ids) savedTags[key(basename(p))] = ids;
+    }
     let moved = 0;
     let bytes = 0;
     for (const p of paths) {
@@ -751,13 +761,14 @@ export class Gallery {
         const size = statSync(p).size;
         mkdirSync(dirname(to), { recursive: true });
         renameSync(p, to);
-        if (root === saved) (await this.savedTags()).delete(basename(p));
+        if (root === saved) store.delete(basename(p));
         moved++;
         bytes += size;
       } catch {
         /* 使用中などで動かせなかったものは残す */
       }
     }
+    if (moved) await writeBatchRecord(dest, savedTags);
     this.scanner.invalidate();
     return { moved, bytes };
   }
@@ -801,23 +812,17 @@ export class Gallery {
     return this.moveToTrash([...t.grids, ...t.images].map((f) => f.path), "cleanup");
   }
 
-  async trashInfo() {
-    const dir = await this.trashDir();
-    if (!existsSync(dir)) return { dir, files: 0, bytes: 0 };
-    let files = 0;
-    let bytes = 0;
-    for (const e of await readdir(dir, { recursive: true, withFileTypes: true })) {
-      if (!e.isFile()) continue;
-      files++;
-      bytes += statSync(join(e.parentPath, e.name)).size;
-    }
-    return { dir, files, bytes };
+  /** ゴミ箱から戻す先 (出力フォルダと保管庫)。ゴミ箱の中では <フォルダの名前>/ の下にある */
+  async trashRoots() {
+    const f = await this.getFolders();
+    return [...f.grid, ...f.image, await this.savedDir()];
   }
 
-  /** ゴミ箱を空にする (ここだけは完全に消える) */
-  async emptyTrash() {
-    const dir = await this.trashDir();
-    rmSync(dir, { recursive: true, force: true });
+  /** ゴミ箱から画像を戻したあと: 保管庫へ戻したもののタグを書き戻し、一覧を読み直す */
+  async restoredFromTrash(savedTags: Record<string, number[]>) {
+    const store = await this.savedTags();
+    for (const [name, ids] of Object.entries(savedTags)) store.set(name, ids);
+    this.scanner.invalidate();
   }
 
   /** サムネイル / 元画像をそのまま流す */

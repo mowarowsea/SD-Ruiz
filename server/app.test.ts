@@ -1,6 +1,6 @@
 // ルートのテスト: Forge は fetch の偽物、ファイルを使う部品は一時フォルダ、ギャラリーと推奨は最小の偽物
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LightMyRequestResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +23,7 @@ let app: Awaited<ReturnType<typeof createApp>>;
 let deps: AppDeps;
 let models: string;
 let recommend: { [K in "ensure" | "view" | "refresh"]: ReturnType<typeof vi.fn<RecommendStore[K]>> };
-let gallery: { [K in "trashDir" | "countTaggedUsing" | "list"]: ReturnType<typeof vi.fn<Gallery[K]>> };
+let gallery: { [K in "trashDir" | "trashRoots" | "savedDir" | "restoredFromTrash" | "countTaggedUsing" | "list"]: ReturnType<typeof vi.fn<Gallery[K]>> };
 
 beforeEach(async () => {
   tmp = tempDir();
@@ -54,7 +54,14 @@ beforeEach(async () => {
   const cfg = loadConfig(join(tmp.dir, "nope.json"), {});
   const client = new ForgeClient("http://forge.test");
   recommend = { ensure: vi.fn(), view: vi.fn(() => ({ status: "none", url: null, entry: null, error: null })), refresh: vi.fn() };
-  gallery = { trashDir: vi.fn(async () => join(tmp.dir, "Trash")), countTaggedUsing: vi.fn(async () => 0), list: vi.fn() };
+  gallery = {
+    trashDir: vi.fn(async () => join(tmp.dir, "Trash")),
+    trashRoots: vi.fn(async () => []),
+    savedDir: vi.fn(async () => join(tmp.dir, "Saved")),
+    restoredFromTrash: vi.fn(async () => {}),
+    countTaggedUsing: vi.fn(async () => 0),
+    list: vi.fn(),
+  };
   const wildcardsDir = join(tmp.dir, "wildcards");
   mkdirSync(wildcardsDir);
   writeFileSync(join(wildcardsDir, "color.txt"), "red\nblue\n");
@@ -197,6 +204,33 @@ describe("モデルの一覧", () => {
     expect(deps.prefs.value.favoriteLoras).toEqual([]);
     expect(forge.callsTo("/sdapi/v1/refresh-loras")).toHaveLength(1);
     expect((await post("/api/models/delete", { kind: "lora", id: "ink" })).statusCode).toBe(404);
+  });
+
+  it("ゴミ箱: 消したモデルとワイルドカードが一覧に出て、元の場所へ戻せる (モデルは Forge に読み直してもらう)", async () => {
+    await post("/api/models/delete", { kind: "lora", id: "ink" });
+    await post("/api/wildcards/delete", { name: "color" });
+    const list = (await get("/api/trash")).json();
+    expect(list.items.map((i: { kind: string; name: string }) => [i.kind, i.name]).sort()).toEqual([
+      ["lora", "ink"],
+      ["wildcard", "color"],
+    ]);
+    const lora = list.items.find((i: { kind: string }) => i.kind === "lora");
+    expect((await get(`/api/trash/thumb?id=${encodeURIComponent(lora.id)}`)).statusCode).toBe(404); // プレビューが無い
+    const r = await post("/api/trash/restore", { ids: list.items.map((i: { id: string }) => i.id) });
+    expect(r.json()).toEqual({ restored: 2, failed: [] });
+    expect(existsSync(join(models, "Lora", "style", "ink.safetensors"))).toBe(true);
+    expect(existsSync(join(models, "Lora", "style", "ink.cm-info.json"))).toBe(true);
+    expect(existsSync(join(tmp.dir, "wildcards", "color.txt"))).toBe(true);
+    expect(forge.callsTo("/sdapi/v1/refresh-loras")).toHaveLength(2);
+    expect((await get("/api/trash")).json().items).toEqual([]);
+    expect((await post("/api/trash/restore", { ids: [] })).statusCode).toBe(400);
+  });
+
+  it("ゴミ箱: 元の場所の記録が無い古いモデルは、Forge の一覧のモデルに共通のフォルダへ戻す", async () => {
+    mkdirSync(join(tmp.dir, "Trash", "models", "Stable-diffusion"), { recursive: true });
+    writeFileSync(join(tmp.dir, "Trash", "models", "Stable-diffusion", "old.safetensors"), "");
+    const [item] = (await get("/api/trash")).json().items;
+    expect(item).toMatchObject({ kind: "checkpoint", name: "old", restoreTo: join(models, "Stable-diffusion", "old.safetensors") });
   });
 });
 

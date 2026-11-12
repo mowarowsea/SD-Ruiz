@@ -118,7 +118,7 @@ describe("Wildcards", () => {
       expect(readFileSync(join(trash, "wildcards/color.txt"), "utf8")).toContain("red");
       await wc().write("color", "again", null);
       await wc().remove("color");
-      const names = readdirSync(join(trash, "wildcards")).sort();
+      const names = readdirSync(join(trash, "wildcards")).filter((n) => n.endsWith(".txt")).sort();
       expect(names).toHaveLength(2);
       expect(names.find((n) => n !== "color.txt")).toMatch(/^color-\d{4}-\d{2}-\d{2}T.*\.txt$/);
       await expect(wc().remove("color")).rejects.toMatchObject({ statusCode: 404 });

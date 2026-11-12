@@ -278,6 +278,28 @@ export interface GalleryInfo {
   sources: GalleryFile[];
 }
 
+/** ゴミ箱の中身 (画像は 1 回の削除・整理ごと、モデルとワイルドカードは 1 つずつ) */
+export interface TrashItem {
+  /** ゴミ箱フォルダからの相対パス */
+  id: string;
+  kind: "image" | "checkpoint" | "lora" | "wildcard";
+  name: string;
+  label?: "delete" | "cleanup";
+  files: number;
+  bytes: number;
+  at: number | null;
+  preview: boolean;
+  /** 戻す先。null なら戻せない */
+  restoreTo: string | null;
+}
+
+export interface TrashList {
+  dir: string;
+  items: TrashItem[];
+  /** どれにも当てはまらないもの (「全部空にする」でだけ消える) */
+  other: { files: number; bytes: number };
+}
+
 export interface CleanupPreview {
   grids: number;
   images: number;
@@ -349,7 +371,12 @@ export const api = {
   cleanupPreview: (keepSince: number) => post<CleanupPreview>("/api/cleanup/preview", { keepSince }),
   cleanupRun: (keepSince: number) => post<{ moved: number; bytes: number }>("/api/cleanup/run", { keepSince }),
   migrateTagged: () => post<{ moved: number }>("/api/cleanup/migrate-tagged", {}),
-  trash: () => request<{ dir: string; files: number; bytes: number }>("/api/trash"),
+  trash: () => request<TrashList>("/api/trash"),
+  trashThumbUrl: (id: string) => `/api/trash/thumb?id=${encodeURIComponent(id)}`,
+  /** 完全に削除する */
+  deleteTrash: (ids: string[]) => post<{ deleted: number; bytes: number }>("/api/trash/delete", { ids }),
+  /** 元の場所へ戻す */
+  restoreTrash: (ids: string[]) => post<{ restored: number; failed: { id: string; name: string; error: string }[] }>("/api/trash/restore", { ids }),
   emptyTrash: () => post<{ ok: boolean }>("/api/trash/empty", {}),
   /** 生成画面とビューアで見る用の軽い WebP (原寸の PNG は Forge の保存ファイルにある) */
   imageViewUrl: (jobId: string, index: number) => `/api/job/${jobId}/image/${index}?view=1`,
