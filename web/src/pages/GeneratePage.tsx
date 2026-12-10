@@ -235,7 +235,8 @@ export function GeneratePage({
 
       {/* 生成ボタン (下部ナビの上に浮かせる。スマホで文字を打っている間は、キーボードと一緒にせり上がらないよう下部ナビと一緒に隠す) */}
       <div hidden={typing} className="fixed inset-x-0 bottom-[calc(3rem+env(safe-area-inset-bottom))] z-20 bg-gradient-to-t from-bg from-60% to-transparent px-4 pt-6 pb-3">
-        <div className="mx-auto max-w-xl">
+        {/* 本文 (左右 px-4 込みで --w-main) の中身と同じ幅にそろえる */}
+        <div className="mx-auto max-w-[calc(var(--w-main)-2rem)]">
           {submitError && <p className="mb-2 text-xs break-words text-danger">{submitError}</p>}
           {running ? (
             <div className="flex gap-2">

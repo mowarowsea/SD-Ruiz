@@ -62,7 +62,7 @@ export function App() {
         className="sticky top-0 z-30 border-b border-line pt-[env(safe-area-inset-top)]"
         style={{ background: "var(--hd-bg)", backdropFilter: "var(--hd-blur)", WebkitBackdropFilter: "var(--hd-blur)" }}
       >
-        <div className="mx-auto flex max-w-xl items-center justify-between px-4" style={{ height: "var(--hd-h)" }}>
+        <div className="mx-auto flex max-w-(--w-main) items-center justify-between px-4" style={{ height: "var(--hd-h)" }}>
           <div className="flex items-center gap-2 font-serif leading-none tracking-wide" style={{ fontSize: "var(--hd-name)" }}>
             <img src="/favicon.svg" alt="" width={28} height={28} className="block" style={{ width: "var(--hd-mark)", height: "var(--hd-mark)" }} />
             <span>
@@ -73,7 +73,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-4 pt-3">
+      <main className="mx-auto max-w-(--w-main) px-4 pt-3">
         {serverDown ? (
           <Notice>SD-Ruiz サーバーに接続できません</Notice>
         ) : starting ? (
