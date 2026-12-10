@@ -37,7 +37,7 @@ export function BottomNav({ tab, onChange, hidden }: { tab: Tab; onChange: (t: T
             >
               <FontAwesomeIcon icon={it.icon} className="w-4 text-accent" />
               {it.label}
-              {!it.id && <span className="ml-auto text-[11px] text-muted">準備中</span>}
+              {!it.id && <span className="ml-auto text-2xs text-muted">準備中</span>}
             </MenuItem>
           ))}
         </PopMenu>
@@ -55,7 +55,7 @@ export function BottomNav({ tab, onChange, hidden }: { tab: Tab; onChange: (t: T
 
 function NavButton({ icon, label, active, onClick }: { icon: IconDefinition; label: string; active: boolean; onClick: (e: MouseEvent<HTMLButtonElement>) => void }) {
   return (
-    <button onClick={onClick} className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] leading-none ${active ? "text-accent" : "text-muted"}`}>
+    <button onClick={onClick} className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-2xs leading-none ${active ? "text-accent" : "text-muted"}`}>
       <FontAwesomeIcon icon={icon} className="text-base" />
       {label}
     </button>

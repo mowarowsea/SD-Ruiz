@@ -163,7 +163,7 @@ export function GalleryViewer({
       showCounter={false}
       overlay={
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] text-center font-mono text-[10px] text-white/45">
+          <div className="pointer-events-none absolute inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] text-center font-mono text-2xs text-white/45">
             {new Date(file.mtime).toLocaleString("sv-SE")} · {file.saved && "保管庫 · "}
             {file.name}
           </div>
@@ -171,7 +171,7 @@ export function GalleryViewer({
             <button
               onClick={() => setPanel(true)}
               aria-label="前の生成との違い"
-              className="absolute inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+1.1rem)] mx-auto w-fit max-w-[min(36rem,calc(100%-5rem))] rounded-lg bg-black/45 px-2 py-0.5 text-left text-[11px] leading-snug text-white/75 backdrop-blur-sm"
+              className="absolute inset-x-0 top-[calc(max(0.75rem,env(safe-area-inset-top))+1.1rem)] mx-auto w-fit max-w-[min(36rem,calc(100%-5rem))] rounded-lg bg-black/45 px-2 py-0.5 text-left text-2xs leading-snug text-white/75 backdrop-blur-sm"
             >
               <ChangeSummary changes={changes} />
             </button>
@@ -204,7 +204,7 @@ export function GalleryViewer({
                     </Section>
                   )}
                   <Section title="Params">
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-2xs">
                       {Object.entries(parsed.params)
                         .filter(([k]) => !/Template|hashes|Version|Source Identifier/i.test(k))
                         .map(([k, v]) => (
@@ -233,10 +233,10 @@ export function GalleryViewer({
           {menu?.kind === "settings" && (
             <PopMenu anchor={menu.anchor} onClose={() => setMenu(null)}>
               <MenuItem onClick={() => applySettings(true)}>
-                Seed も引き継ぐ{seed && <span className="ml-auto font-mono text-[10px] text-muted">{seed}</span>}
+                Seed も引き継ぐ{seed && <span className="ml-auto font-mono text-2xs text-muted">{seed}</span>}
               </MenuItem>
               <MenuItem onClick={() => applySettings(false)}>
-                Seed は引き継がない<span className="ml-auto font-mono text-[10px] text-muted">-1</span>
+                Seed は引き継がない<span className="ml-auto font-mono text-2xs text-muted">-1</span>
               </MenuItem>
             </PopMenu>
           )}
@@ -260,7 +260,7 @@ export function GalleryViewer({
 function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <div className="mb-3 last:mb-0">
-      <div className="mb-1 flex items-center justify-between text-[10px] tracking-wider text-muted uppercase">
+      <div className="mb-1 flex items-center justify-between text-2xs tracking-wider text-muted uppercase">
         {title}
         {aside}
       </div>
@@ -271,7 +271,7 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
 
 function BarButton({ icon, label, onClick, active = false, disabled = false }: { icon: IconDefinition; label: string; onClick: (e: MouseEvent<HTMLButtonElement>) => void; active?: boolean; disabled?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} className={`flex w-16 flex-col items-center gap-1 py-1 text-[10px] disabled:opacity-40 ${active ? "text-accent" : ""}`}>
+    <button onClick={onClick} disabled={disabled} className={`flex w-16 flex-col items-center gap-1 py-1 text-2xs disabled:opacity-40 ${active ? "text-accent" : ""}`}>
       <FontAwesomeIcon icon={icon} className="text-lg" />
       {label}
     </button>
@@ -331,7 +331,7 @@ function ChangeSummary({ changes }: { changes: Change[] }) {
 function ChangeDetails({ changes }: { changes: Change[] }) {
   if (!changes.length) return <p className="text-xs text-muted">前と同じ設定です (Seed 以外)</p>;
   return (
-    <div className="space-y-1 font-mono text-[11px]">
+    <div className="space-y-1 font-mono text-2xs">
       {changes.map((c, i) =>
         c.kind === "param" ? (
           <div key={i} className="break-all">

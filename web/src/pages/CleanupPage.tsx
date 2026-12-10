@@ -160,7 +160,7 @@ export function CleanupPage() {
             return (
               <button key={g.id} onClick={() => setGroup(g.id)} className={`rounded-lg py-1.5 text-xs ${group === g.id ? "bg-surface text-accent shadow-sm" : "text-muted"}`}>
                 {g.label}
-                <span className="block text-[10px]">{trash ? `${items.length} · ${formatBytes(items.reduce((s, i) => s + i.bytes, 0))}` : "…"}</span>
+                <span className="block text-2xs">{trash ? `${items.length} · ${formatBytes(items.reduce((s, i) => s + i.bytes, 0))}` : "…"}</span>
               </button>
             );
           })}
@@ -221,8 +221,8 @@ function TrashRow({ item, disabled, onRestore, onDelete }: { item: TrashItem; di
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm">{item.name}</p>
-        <p className="truncate text-[11px] text-muted">{detail.join(" · ")}</p>
-        {!item.restoreTo && <p className="text-[11px] text-danger">戻す先が分かりません</p>}
+        <p className="truncate text-2xs text-muted">{detail.join(" · ")}</p>
+        {!item.restoreTo && <p className="text-2xs text-danger">戻す先が分かりません</p>}
       </div>
       <button
         onClick={onRestore}

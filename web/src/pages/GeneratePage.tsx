@@ -189,7 +189,7 @@ export function GeneratePage({
         <Thumb kind="checkpoint" id={form.checkpoint} has={!!model?.preview} className="size-14 flex-none rounded-xl" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{form.checkpoint ? modelLabel(form.checkpoint) : "Checkpoint を選択"}</div>
-          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
+          <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted">
             <BaseBadge label={baseLabel(model?.base ?? null)} className="bg-surface2 text-muted" />
             <span className="truncate">{form.checkpoint ? modelFolder(form.checkpoint) : meta ? "" : "読み込み中…"}</span>
           </div>
@@ -198,11 +198,11 @@ export function GeneratePage({
       </button>
 
       <div className="mt-2 flex items-start gap-3 px-1">
-        <p className="min-w-0 flex-1 text-[11px] text-accent">{restored}</p>
+        <p className="min-w-0 flex-1 text-2xs text-accent">{restored}</p>
         {form.checkpoint && (
-          <button onClick={() => setSheet("recommend")} className="flex-none text-[11px] text-muted">
+          <button onClick={() => setSheet("recommend")} className="flex-none text-2xs text-muted">
             {recommend.view?.status === "pending" ? "推奨を取得中…" : rec || sampleCount ? `推奨と作例${sampleCount ? ` (${sampleCount})` : ""}` : "推奨と作例"}{" "}
-            <FontAwesomeIcon icon={faChevronRight} className="text-[9px]" />
+            <FontAwesomeIcon icon={faChevronRight} className="text-2xs" />
           </button>
         )}
       </div>
@@ -338,7 +338,7 @@ function runningLabel(progress: Progress | null, stepped: boolean) {
 
 function Label({ tip, aside, children }: { tip?: ReactNode; aside?: ReactNode; children: string }) {
   return (
-    <div className="mt-4 mb-1.5 flex items-center px-0.5 text-[11px] tracking-wider text-muted uppercase">
+    <div className="mt-4 mb-1.5 flex items-center px-0.5 text-2xs tracking-wider text-muted uppercase">
       <span>
         {children}
         {tip}
@@ -353,7 +353,7 @@ function PromptTip({ text, command }: { text: string; command: string }) {
   return (
     <RecommendTip>
       <TipValue>{text}</TipValue>
-      <div className="mt-1.5 text-[11px] text-muted">プロンプト欄で {command} と打つと補完に出ます</div>
+      <div className="mt-1.5 text-2xs text-muted">プロンプト欄で {command} と打つと補完に出ます</div>
     </RecommendTip>
   );
 }

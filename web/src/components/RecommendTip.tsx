@@ -17,12 +17,12 @@ export function RecommendTip({ children, width = 280 }: { children: ReactNode; w
         className={`ml-1 normal-case ${anchor ? "text-accent" : "text-muted"}`}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget.getBoundingClientRect())}
       >
-        <FontAwesomeIcon icon={faCircleInfo} className="text-[11px]" />
+        <FontAwesomeIcon icon={faCircleInfo} className="text-2xs" />
       </button>
       {anchor && (
         <PopMenu anchor={anchor} onClose={() => setAnchor(null)} width={width}>
           <div className="px-3.5 py-3 text-xs leading-relaxed tracking-normal normal-case">
-            <div className="mb-1.5 text-[11px] text-muted">このモデルの推奨 (Civitai)</div>
+            <div className="mb-1.5 text-2xs text-muted">このモデルの推奨 (Civitai)</div>
             {children}
           </div>
         </PopMenu>

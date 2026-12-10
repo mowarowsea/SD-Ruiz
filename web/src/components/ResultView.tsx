@@ -53,7 +53,7 @@ export function ResultView({ job, last, progress }: { job: JobView | null; last:
 
   // 生成中も前回の生成時間を出したままにし、生成が終わった時点で新しい値に切り替える
   const duration = last?.finishedAt && (
-    <p className="text-right font-mono text-[11px] text-muted">生成時間 {formatDuration(last.finishedAt - last.startedAt)}</p>
+    <p className="text-right font-mono text-2xs text-muted">生成時間 {formatDuration(last.finishedAt - last.startedAt)}</p>
   );
 
   if (job?.status === "running") {
@@ -89,7 +89,7 @@ export function ResultView({ job, last, progress }: { job: JobView | null; last:
       {interruptedEmpty && <p className="text-xs text-muted">中断しました</p>}
       {last && (
         <>
-          {(failed || interruptedEmpty) && <p className="text-[11px] text-muted">最後に成功した結果:</p>}
+          {(failed || interruptedEmpty) && <p className="text-2xs text-muted">最後に成功した結果:</p>}
           {last.interrupted && last.id === job?.id && <p className="text-xs text-muted">中断しました (途中までの結果)</p>}
           <div className="relative">
             {tiles(count, last.params, (i) => (

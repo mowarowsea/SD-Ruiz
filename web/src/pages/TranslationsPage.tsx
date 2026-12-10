@@ -69,7 +69,7 @@ export function TranslationsPage() {
       </label>
       <div className="mb-3 flex items-center gap-2 text-xs">
         <button onClick={() => setEditedOnly((v) => !v)} className={`rounded-full border px-3 py-1 ${editedOnly ? "border-accent bg-accent/15 text-accent" : "border-line text-muted"}`}>
-          <FontAwesomeIcon icon={faPen} className="mr-1.5 text-[10px]" />
+          <FontAwesomeIcon icon={faPen} className="mr-1.5 text-2xs" />
           直したものだけ
         </button>
         <span className="ml-auto text-muted">訳 {total.toLocaleString()} 件</span>
@@ -93,11 +93,11 @@ export function TranslationsPage() {
             <EditRow key={t.name} name={t.name} text={editing.text} edited={t.edited} onChange={(text) => setEditing({ ...editing, text })} onSave={save} onCancel={() => setEditing(null)} />
           ) : (
             <button key={t.name} onClick={() => setEditing({ name: t.name, text: t.translation ?? "" })} className="flex w-full items-baseline gap-3 border-b border-line px-3 py-2.5 text-left last:border-b-0">
-              <span className="w-[45%] shrink-0 truncate font-mono text-[13px]" style={{ color: categoryColor[t.category] }}>
+              <span className="w-[45%] shrink-0 truncate font-mono text-sm" style={{ color: categoryColor[t.category] }}>
                 {tagToPrompt(t.name)}
               </span>
               <span className="min-w-0 flex-1 truncate text-sm">{t.translation}</span>
-              {t.edited && <FontAwesomeIcon icon={faPen} className="text-[10px] text-accent" title="直した訳" />}
+              {t.edited && <FontAwesomeIcon icon={faPen} className="text-2xs text-accent" title="直した訳" />}
             </button>
           ),
         )}
@@ -131,7 +131,7 @@ function EditRow({
       }}
       className="border-b border-line bg-bg/40 px-3 py-2.5 last:border-b-0"
     >
-      <div className="mb-1.5 truncate font-mono text-[13px]">{tagToPrompt(name)}</div>
+      <div className="mb-1.5 truncate font-mono text-sm">{tagToPrompt(name)}</div>
       <input autoFocus value={text} onChange={(e) => onChange(e.target.value)} placeholder="訳 (空で保存すると辞書の訳に戻す)" className="field mb-2 w-full text-sm" />
       <div className="flex items-center gap-2">
         {edited && (

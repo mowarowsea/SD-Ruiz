@@ -112,7 +112,7 @@ export function LoraSheet({
       <FilterChips items={chips} value={filter} onChange={setFilter} />
       {error && <p className="py-4 text-sm text-danger">{error}</p>}
       {hidden > 0 && (
-        <p className="mb-2 text-[11px] text-muted">
+        <p className="mb-2 text-2xs text-muted">
           {family ?? "このモデル"} に合わない {hidden} 件は出していません
         </p>
       )}
@@ -137,11 +137,11 @@ export function LoraSheet({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{l.name}</div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
+                  <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted">
                     <BaseBadge label={baseLabel(l.base)} className="bg-surface2 text-muted" />
                     <span className="truncate">{l.folder || "/"}</span>
                   </div>
-                  {l.trainedWords.length > 0 && <div className="mt-0.5 truncate font-mono text-[10px] text-muted/80">{l.trainedWords.join(", ")}</div>}
+                  {l.trainedWords.length > 0 && <div className="mt-0.5 truncate font-mono text-2xs text-muted/80">{l.trainedWords.join(", ")}</div>}
                 </div>
               </button>
               {!deleting && (

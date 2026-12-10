@@ -178,7 +178,7 @@ function SessionRow({ s, initiallyOpen }: { s: ForgeSession; initiallyOpen: bool
           <button onClick={() => setShowLog((v) => !v)} className="text-xs text-accent">
             {showLog ? "ログを閉じる" : "ログの最後を見る"}
           </button>
-          {showLog && <pre ref={(el) => void (el && (el.scrollTop = el.scrollHeight))} className="mt-2 max-h-80 overflow-auto rounded-lg bg-bg p-2 font-mono text-[10px] leading-snug whitespace-pre-wrap break-all text-ink/80">{s.tail.join("\n")}</pre>}
+          {showLog && <pre ref={(el) => void (el && (el.scrollTop = el.scrollHeight))} className="mt-2 max-h-80 overflow-auto rounded-lg bg-bg p-2 font-mono text-2xs leading-snug whitespace-pre-wrap break-all text-ink/80">{s.tail.join("\n")}</pre>}
         </div>
       )}
     </div>
@@ -193,7 +193,7 @@ function FindingCard({ f }: { f: Finding }) {
       <p className="mb-1">{f.cause}</p>
       <p className="mb-1 text-accent">→ {f.remedy}</p>
       {f.evidence.length > 0 && (
-        <ul className="mt-1 font-mono text-[10px] break-all text-muted">
+        <ul className="mt-1 font-mono text-2xs break-all text-muted">
           {f.evidence.map((e, i) => (
             <li key={i}>{e}</li>
           ))}

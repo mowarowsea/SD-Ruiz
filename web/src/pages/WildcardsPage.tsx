@@ -189,7 +189,7 @@ export function WildcardsPage() {
           return (
             <section key={folder} className="border-b border-line last:border-b-0">
               <button onClick={() => toggleFolder(folder)} className="flex w-full items-center gap-2 px-3 py-2.5 text-left">
-                <FontAwesomeIcon icon={faChevronRight} className={`w-3 text-[10px] text-muted transition-transform ${isOpen ? "rotate-90" : ""}`} />
+                <FontAwesomeIcon icon={faChevronRight} className={`w-3 text-2xs text-muted transition-transform ${isOpen ? "rotate-90" : ""}`} />
                 <span className="min-w-0 flex-1 truncate font-mono text-sm">{folder ? `${folder}/` : "/"}</span>
                 <span className="text-xs text-muted">{list.length}</span>
               </button>

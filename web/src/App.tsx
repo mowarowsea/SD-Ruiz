@@ -135,7 +135,7 @@ export function App() {
 function ForgeBadge({ status, serverDown }: { status: ForgeStatus | null; serverDown: boolean }) {
   const color = serverDown || (status && !status.online) ? "bg-danger" : status?.online ? (status.busy ? "bg-accent" : "bg-ok") : "bg-muted";
   return (
-    <div className="flex items-center gap-1.5 text-[11px] text-muted">
+    <div className="flex items-center gap-1.5 text-2xs text-muted">
       <span className={`size-2 rounded-full ${color}`} />
       Forge
     </div>

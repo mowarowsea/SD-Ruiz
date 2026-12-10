@@ -14,3 +14,15 @@ it.skipIf(!existsSync(master))("共通の配色の写し (web/src/theme.css) が
   expect(existsSync(copy), `写しがありません: ${copy}`).toBe(true);
   expect(text(copy) === text(master), `写しが本体 ${master} とずれています。本体を直してから写し直す`).toBe(true);
 });
+
+// theme.css が url(fonts/...) で読む字も、theme.css の隣の fonts/ に本体と同じ物を置く
+// (platform-kit の src/drift.ts の THEME_FONTS と同じ並び)
+const FONTS = ["dm-sans-latin-wght.woff2", "jetbrains-mono-latin-wght.woff2"];
+it.skipIf(!existsSync(master))("共通の字の写し (web/src/fonts/) が platform-kit の本体とずれていない", () => {
+  for (const f of FONTS) {
+    const mine = fileURLToPath(new URL(`../web/src/fonts/${f}`, import.meta.url));
+    const real = fileURLToPath(new URL(`../../platform-kit/theme/fonts/${f}`, import.meta.url));
+    expect(existsSync(mine), `字の写しがありません: ${mine}`).toBe(true);
+    expect(readFileSync(mine).equals(readFileSync(real)), `字の写しが本体 ${real} とずれています`).toBe(true);
+  }
+});

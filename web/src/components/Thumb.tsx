@@ -16,7 +16,7 @@ export function Thumb({ kind, id, has, className = "" }: { kind: "checkpoint" | 
 /** ベースモデルのバッジ */
 export function BaseBadge({ label, className = "" }: { label: string | null; className?: string }) {
   if (!label) return null;
-  return <span className={`rounded-md bg-black/55 px-1.5 py-0.5 font-mono text-[10px] leading-none text-white/90 ${className}`}>{label}</span>;
+  return <span className={`rounded-md bg-black/55 px-1.5 py-0.5 font-mono text-2xs leading-none text-white/90 ${className}`}>{label}</span>;
 }
 
 export function Star({ on, onClick, className = "" }: { on: boolean; onClick: () => void; className?: string }) {
@@ -73,9 +73,9 @@ export function DeleteModeButton({ on, onChange }: { on: boolean; onChange: (on:
     <button
       onClick={() => onChange(!on)}
       aria-pressed={on}
-      className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] ${on ? "border-danger bg-danger/15 text-danger" : "border-line text-muted"}`}
+      className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-2xs ${on ? "border-danger bg-danger/15 text-danger" : "border-line text-muted"}`}
     >
-      <FontAwesomeIcon icon={faTrashCan} className="text-[10px]" />
+      <FontAwesomeIcon icon={faTrashCan} className="text-2xs" />
       {on ? "削除モード中" : "削除"}
     </button>
   );
@@ -95,9 +95,9 @@ export function RefreshButton({ onRefresh }: { onRefresh: () => Promise<void> })
         }
       }}
       disabled={busy}
-      className="flex items-center gap-1 rounded-full border border-line px-2.5 py-0.5 text-[11px] text-muted disabled:opacity-60"
+      className="flex items-center gap-1 rounded-full border border-line px-2.5 py-0.5 text-2xs text-muted disabled:opacity-60"
     >
-      <FontAwesomeIcon icon={faArrowRotateRight} className={`text-[10px] ${busy ? "animate-spin" : ""}`} />
+      <FontAwesomeIcon icon={faArrowRotateRight} className={`text-2xs ${busy ? "animate-spin" : ""}`} />
       {busy ? "読込中…" : "再読込"}
     </button>
   );

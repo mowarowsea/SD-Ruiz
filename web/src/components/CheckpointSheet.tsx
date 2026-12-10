@@ -111,8 +111,8 @@ export function CheckpointSheet({
               {deleting && <DeleteMark className="absolute inset-0" />}
               <BaseBadge label={baseLabel(m.base)} className="absolute top-2 left-2" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/60 to-transparent pt-6 pr-8 pb-2 pl-2.5">
-                <div className="line-clamp-2 text-[12px] leading-tight font-semibold break-all text-white">{modelLabel(m.title)}</div>
-                <div className="truncate text-[10px] text-white/55">{modelFolder(m.title)}</div>
+                <div className="line-clamp-2 text-xs leading-tight font-semibold break-all text-white">{modelLabel(m.title)}</div>
+                <div className="truncate text-2xs text-white/55">{modelFolder(m.title)}</div>
               </div>
             </button>
             {/* ボタンの入れ子にならないよう、カードの外に重ねる */}

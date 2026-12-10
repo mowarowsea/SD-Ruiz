@@ -161,7 +161,7 @@ export function PromptEditor({
         </button>
       )}
       {tokens && (
-        <span className={`pointer-events-none absolute -top-2 right-3 rounded bg-bg px-1.5 font-mono text-[10px] leading-4 ${tokens.count > 75 && !tokens.words ? "text-accent" : "text-muted"}`}>
+        <span className={`pointer-events-none absolute -top-2 right-3 rounded-sm bg-bg px-1.5 font-mono text-2xs leading-4 ${tokens.count > 75 && !tokens.words ? "text-accent" : "text-muted"}`}>
           {tokens.words ? `${tokens.count} 語` : `${tokens.count}/${tokens.limit}`}
         </span>
       )}

@@ -104,10 +104,10 @@ export function ParamsAccordion({
         <span className="min-w-0 flex-1 truncate text-right font-mono text-xs text-muted">
           {value.width}×{value.height} · {shown.steps}st · CFG {shown.cfg} · {shown.sampler} · ×{value.batch}
         </span>
-        {dmd2 && <span className="flex-none rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">DMD2</span>}
+        {dmd2 && <span className="flex-none rounded-full bg-accent/15 px-2 py-0.5 text-2xs text-accent">DMD2</span>}
         {(fastOn || pagOn || apgOn) && (
-          <span className="flex flex-none items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] text-accent">
-            {fastOn && <FontAwesomeIcon icon={faBolt} className="text-[10px]" title="高速化" />}
+          <span className="flex flex-none items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-2xs text-accent">
+            {fastOn && <FontAwesomeIcon icon={faBolt} className="text-2xs" title="高速化" />}
             {[pagOn && "PAG", apgOn && "APG"].filter(Boolean).join("+")}
           </span>
         )}
@@ -131,12 +131,12 @@ export function ParamsAccordion({
             <NumberField value={value.height} onChange={(height) => onChange({ height })} min={64} max={4096} step={8} ariaLabel="高さ" />
           </Field>
           {dmd2 && (
-            <div className="col-span-2 rounded-lg bg-accent/10 px-3 py-2 text-[11px] text-accent">
+            <div className="col-span-2 rounded-lg bg-accent/10 px-3 py-2 text-2xs text-accent">
               DMD2 中は {dmd2.steps}st · CFG {dmd2.cfg} · {dmd2.sampler} · {labelOf(meta, dmd2.scheduler)} で生成します (下の値はオフにしたとき用)
             </div>
           )}
           {apgOn && (
-            <div className="col-span-2 rounded-lg bg-accent/10 px-3 py-2 text-[11px] text-accent">APG 中は CFG {apgCfg} で生成します (下の CFG はオフにしたとき用)</div>
+            <div className="col-span-2 rounded-lg bg-accent/10 px-3 py-2 text-2xs text-accent">APG 中は CFG {apgCfg} で生成します (下の CFG はオフにしたとき用)</div>
           )}
           <Field label="Steps" tip={rangeTip("steps")} dim={!!dmd2}>
             <NumberField value={value.steps} onChange={(steps) => onChange({ steps })} min={1} max={150} ariaLabel="Steps" />
@@ -196,7 +196,7 @@ export function ParamsAccordion({
                 ))}
               </div>
             </div>
-            <div className="text-[11px] text-muted">{sdxl ? dmd2Modes.find((m) => m.mode === value.dmd2)?.note : "SDXL 系のモデル (Illustrious / NoobAI / Pony / SDXL) でだけ使えます"}</div>
+            <div className="text-2xs text-muted">{sdxl ? dmd2Modes.find((m) => m.mode === value.dmd2)?.note : "SDXL 系のモデル (Illustrious / NoobAI / Pony / SDXL) でだけ使えます"}</div>
           </div>
           <Toggle
             label={
@@ -237,7 +237,7 @@ function Toggle({ label, note, checked, disabled, onChange }: { label: ReactNode
       <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-4 accent-accent" />
       <span className="min-w-0">
         <span className="text-sm">{label}</span>
-        <span className="block text-[11px] text-muted">{note}</span>
+        <span className="block text-2xs text-muted">{note}</span>
       </span>
     </label>
   );
@@ -248,10 +248,10 @@ function SeedMark({ seed }: { seed: number }) {
   const fixed = seed !== -1;
   return (
     <span
-      className={`flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${fixed ? "bg-accent/15 text-accent" : "bg-surface2 text-muted"}`}
+      className={`flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-2xs ${fixed ? "bg-accent/15 text-accent" : "bg-surface2 text-muted"}`}
       title={fixed ? `Seed 固定: ${seed}` : "Seed ランダム"}
     >
-      <FontAwesomeIcon icon={fixed ? faLock : faDice} className="text-[10px]" />
+      <FontAwesomeIcon icon={fixed ? faLock : faDice} className="text-2xs" />
       {fixed ? "固定" : "ランダム"}
     </span>
   );
@@ -264,7 +264,7 @@ function SeedMark({ seed }: { seed: number }) {
 function Field({ label, action, tip, dim, children }: { label: string; action?: ReactNode; tip?: ReactNode; dim?: boolean; children: ReactNode }) {
   return (
     <div className={`min-w-0 ${dim ? "opacity-40" : ""}`}>
-      <div className="mb-1 flex justify-between text-[11px] text-muted">
+      <div className="mb-1 flex justify-between text-2xs text-muted">
         <span>
           {label}
           {tip}

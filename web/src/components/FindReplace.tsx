@@ -54,7 +54,7 @@ export function FindReplace({
           autoCorrect="off"
           spellCheck={false}
         />
-        <span className="w-10 flex-none text-right text-[11px] text-muted">{query ? `${hits.length} 個` : ""}</span>
+        <span className="w-10 flex-none text-right text-2xs text-muted">{query ? `${hits.length} 個` : ""}</span>
         <button onClick={onClose} aria-label="検索を閉じる" className="grid size-8 flex-none place-items-center rounded-lg text-muted active:bg-surface2">
           <FontAwesomeIcon icon={faXmark} />
         </button>
@@ -82,11 +82,11 @@ export function FindReplace({
         <ul className="mt-2 max-h-64 overflow-y-auto border-t border-line">
           {hits.map(({ key, hit }) => (
             <li key={`${key}-${hit.from}`} className="flex items-center gap-1.5 border-b border-line py-1.5 last:border-b-0">
-              <span className="w-3 flex-none text-center text-[10px] text-muted">{key === "prompt" ? "P" : "N"}</span>
+              <span className="w-3 flex-none text-center text-2xs text-muted">{key === "prompt" ? "P" : "N"}</span>
               <Snippet text={texts[key]} hit={hit} />
               <button
                 onClick={() => apply({ [key]: replaceInTag(texts[key], hit, replacement) })}
-                className="max-w-28 flex-none truncate rounded-lg border border-line px-2 py-1 text-[11px] active:bg-surface2"
+                className="max-w-28 flex-none truncate rounded-lg border border-line px-2 py-1 text-2xs active:bg-surface2"
               >
                 {replacement ? `→ ${replacement}` : "部分を消す"}
               </button>
@@ -101,13 +101,13 @@ export function FindReplace({
           ))}
         </ul>
       )}
-      {query && !hits.length && <p className="mt-2 px-1 text-[11px] text-muted">見つかりません</p>}
+      {query && !hits.length && <p className="mt-2 px-1 text-2xs text-muted">見つかりません</p>}
 
       {undo.length > 0 && (
         <div className="mt-2 flex justify-end">
           <button
             onClick={undoLast}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] text-muted active:bg-surface2"
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-2xs text-muted active:bg-surface2"
           >
             <FontAwesomeIcon icon={faArrowRotateLeft} />
             元に戻す

@@ -57,7 +57,7 @@ export function RecommendSheet({
 
   const link = view?.url && (
     <a href={view.url} target="_blank" rel="noreferrer" className="text-accent">
-      Civitai <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-[10px]" />
+      Civitai <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-2xs" />
     </a>
   );
 
@@ -77,7 +77,7 @@ export function RecommendSheet({
             {entry && <span className="ml-1.5">· {new Date(entry.fetchedAt).toLocaleDateString()} 取得</span>}
           </p>
           {canRefresh && (
-            <button onClick={refresh} disabled={refreshing} className="flex-none rounded-full border border-line px-2.5 py-1 text-[11px] text-accent disabled:opacity-40">
+            <button onClick={refresh} disabled={refreshing} className="flex-none rounded-full border border-line px-2.5 py-1 text-2xs text-accent disabled:opacity-40">
               <FontAwesomeIcon icon={faArrowRotateRight} className={refreshing ? "animate-spin" : ""} /> 再取得
             </button>
           )}
@@ -115,17 +115,17 @@ export function RecommendSheet({
           )}
         </dl>
       )}
-      {rec && (rec.quality || rec.negative) && <p className="mt-2 px-1 text-[11px] text-muted">プロンプト欄で /quality・/negative と打つと補完に出ます</p>}
+      {rec && (rec.quality || rec.negative) && <p className="mt-2 px-1 text-2xs text-muted">プロンプト欄で /quality・/negative と打つと補完に出ます</p>}
 
       {samples.length > 0 && (
         <>
           <div className="mt-5 mb-2 flex items-center justify-between">
             <h3 className="text-sm font-semibold">
               作例 ({samples.length})
-              {samples.some((s) => s.by) && <span className="ml-1.5 text-[11px] font-normal text-muted">@ はほかの人の投稿</span>}
+              {samples.some((s) => s.by) && <span className="ml-1.5 text-2xs font-normal text-muted">@ はほかの人の投稿</span>}
             </h3>
             {samples.some(isR18) && (
-              <button onClick={() => setOpts({ r18: !opts.r18 })} className={`rounded-full border px-2.5 py-1 text-[11px] ${opts.r18 ? "border-accent text-accent" : "border-line text-muted"}`}>
+              <button onClick={() => setOpts({ r18: !opts.r18 })} className={`rounded-full border px-2.5 py-1 text-2xs ${opts.r18 ? "border-accent text-accent" : "border-line text-muted"}`}>
                 R18 を表示
               </button>
             )}
@@ -136,7 +136,7 @@ export function RecommendSheet({
                 <img src={sampleImage(s, "thumb", entry?.imagesTriedAt)} alt="" loading="lazy" className={`size-full object-cover ${isR18(s) && !opts.r18 ? "scale-110 blur-xl" : ""}`} />
                 {isR18(s) && !opts.r18 && <span className="absolute inset-0 grid place-items-center text-xs text-white/80">R18</span>}
                 {(s.noInfo || s.by) && (
-                  <span className={`absolute bottom-1.5 left-1.5 max-w-[calc(100%-12px)] truncate rounded-md px-1.5 py-0.5 text-[10px] ${s.pinned ? "bg-accent text-accent-ink" : "bg-black/60 text-white/90"}`}>
+                  <span className={`absolute bottom-1.5 left-1.5 max-w-[calc(100%-12px)] truncate rounded-md px-1.5 py-0.5 text-2xs ${s.pinned ? "bg-accent text-accent-ink" : "bg-black/60 text-white/90"}`}>
                     {[s.by && `@${s.by}`, s.noInfo && "生成情報なし"].filter(Boolean).join(" · ")}
                   </span>
                 )}
@@ -174,7 +174,7 @@ function Row({ label, mono = false, children }: { label: string; mono?: boolean;
   return (
     <div className="flex gap-3 px-3 py-2.5">
       <dt className="w-20 flex-none text-xs text-muted">{label}</dt>
-      <dd className={`min-w-0 flex-1 break-words ${mono ? "font-mono text-xs" : "text-[13px]"}`}>{children}</dd>
+      <dd className={`min-w-0 flex-1 break-words ${mono ? "font-mono text-xs" : "text-sm"}`}>{children}</dd>
     </div>
   );
 }
@@ -186,7 +186,7 @@ function SampleDetail({ sample, v, useNote, meta, onBack, onUse }: { sample: Sam
         <FontAwesomeIcon icon={faChevronLeft} /> 一覧へ
       </button>
       <img src={sampleImage(sample, "full", v)} alt="" className="mx-auto max-h-[50vh] rounded-xl object-contain" />
-      {sample.by && <p className="mt-3 text-[11px] text-muted">@{sample.by} さんの投稿 (作者の作例ではありません)</p>}
+      {sample.by && <p className="mt-3 text-2xs text-muted">@{sample.by} さんの投稿 (作者の作例ではありません)</p>}
       {sample.noInfo ? (
         <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">この作例には生成情報 (プロンプトや設定) が付いていないので、見るだけです</p>
       ) : (
@@ -210,12 +210,12 @@ function SampleInfo({ sample, useNote, meta, onUse }: { sample: Sample; useNote?
   const prompts = { prompt: sample.prompt, negative: sample.negative };
   return (
     <>
-      <p className="mt-3 font-mono text-[11px] text-muted">{params.join(" · ")}</p>
-      <div className="mt-3 mb-1.5 text-[11px] tracking-wider text-muted uppercase">Prompt</div>
+      <p className="mt-3 font-mono text-2xs text-muted">{params.join(" · ")}</p>
+      <div className="mt-3 mb-1.5 text-2xs tracking-wider text-muted uppercase">Prompt</div>
       <PromptEditor value={sample.prompt} readOnly copyable />
       {sample.negative && (
         <>
-          <div className="mt-3 mb-1.5 text-[11px] tracking-wider text-muted uppercase">Negative</div>
+          <div className="mt-3 mb-1.5 text-2xs tracking-wider text-muted uppercase">Negative</div>
           <PromptEditor value={sample.negative} readOnly copyable />
         </>
       )}
@@ -233,7 +233,7 @@ function SampleInfo({ sample, useNote, meta, onUse }: { sample: Sample; useNote?
           設定も使う
         </button>
       </div>
-      <p className="mt-2 text-[11px] text-muted">
+      <p className="mt-2 text-2xs text-muted">
         いまの Prompt / Negative を上書きします (Seed は変えません)
         {useNote && `。${useNote}`}
       </p>

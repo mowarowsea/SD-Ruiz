@@ -103,8 +103,8 @@ function FamilyCard({
     <div className="rounded-2xl border border-line bg-surface">
       <button className="flex w-full items-center gap-2 px-3 py-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="text-sm font-semibold">{family ?? "ベースモデル不明"}</span>
-        <span className="text-[11px] text-muted">{titles.length} モデル</span>
-        {base.modules.length > 0 && <span className="rounded-full bg-surface2 px-2 py-0.5 text-[10px] text-muted">TE / VAE {base.modules.length}</span>}
+        <span className="text-2xs text-muted">{titles.length} モデル</span>
+        {base.modules.length > 0 && <span className="rounded-full bg-surface2 px-2 py-0.5 text-2xs text-muted">TE / VAE {base.modules.length}</span>}
         <span className={`ml-auto text-muted transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
       </button>
 
@@ -119,7 +119,7 @@ function FamilyCard({
                   <SmallButton onClick={() => onBase({ params: current })}>今の生成画面の値にする</SmallButton>
                   {base.custom.params && <SmallButton onClick={() => onBase({ params: null })}>組み込みに戻す</SmallButton>}
                 </div>
-                <p className="mt-1 text-[11px] text-muted">今の値: {summary(current)}</p>
+                <p className="mt-1 text-2xs text-muted">今の値: {summary(current)}</p>
               </section>
 
               <section>
@@ -171,7 +171,7 @@ function ModelRow({
   return (
     <li className="rounded-xl border border-line bg-bg/40 p-2.5">
       <div className="truncate text-xs font-semibold">{modelLabel(title)}</div>
-      <div className="mt-1 flex items-center gap-2 text-[11px] text-muted">
+      <div className="mt-1 flex items-center gap-2 text-2xs text-muted">
         <span className="min-w-0 flex-1 truncate font-mono">{params ? `前回: ${summary(params)}` : "前回の値なし (ベースモデルの既定)"}</span>
         {params && (
           <button className="flex-none text-accent" onClick={() => onChange({ params: null })}>
@@ -179,7 +179,7 @@ function ModelRow({
           </button>
         )}
       </div>
-      <div className="mt-1 flex items-center gap-2 text-[11px] text-muted">
+      <div className="mt-1 flex items-center gap-2 text-2xs text-muted">
         <span className="min-w-0 flex-1">{own ? "TE / VAE: 個別に指定" : "TE / VAE: ベースモデルと同じ"}</span>
         <button className="flex-none text-accent" onClick={() => setPicking(!picking)}>
           {picking ? "閉じる" : own ? "変える" : "個別に指定"}
@@ -213,7 +213,7 @@ function ModuleList({ selected, modules, empty }: { selected: string[]; modules:
         return (
           <li key={name} className={`font-mono text-xs break-all ${missing ? "text-danger" : ""}`}>
             {name}
-            <span className="ml-1.5 text-[10px] text-muted">{missing ? "Forge にありません" : m?.folder}</span>
+            <span className="ml-1.5 text-2xs text-muted">{missing ? "Forge にありません" : m?.folder}</span>
           </li>
         );
       })}
@@ -229,7 +229,7 @@ function ModulePicker({ selected, modules, onChange }: { selected: string[]; mod
     <div className="mt-2 space-y-2 rounded-xl border border-line p-2">
       {folders.map((f) => (
         <div key={f}>
-          <div className="mb-1 text-[10px] tracking-wider text-muted uppercase">{f}</div>
+          <div className="mb-1 text-2xs tracking-wider text-muted uppercase">{f}</div>
           {modules
             .filter((m) => m.folder === f)
             .map((m) => {
@@ -256,14 +256,14 @@ function Row({ label, note, info }: { label: string; note?: string | null; info?
   const [open, setOpen] = useState(false);
   return (
     <div className="mb-1">
-      <div className="flex items-center gap-2 text-[11px] tracking-wider text-muted uppercase">
+      <div className="flex items-center gap-2 text-2xs tracking-wider text-muted uppercase">
         {label}
         {info && (
           <button onClick={() => setOpen((v) => !v)} aria-label="説明" className={`text-xs ${open ? "text-accent" : "text-muted"}`}>
             <FontAwesomeIcon icon={faCircleInfo} />
           </button>
         )}
-        {note && <span className="rounded-full bg-surface2 px-1.5 py-0.5 text-[10px] tracking-normal normal-case">{note}</span>}
+        {note && <span className="rounded-full bg-surface2 px-1.5 py-0.5 text-2xs tracking-normal normal-case">{note}</span>}
       </div>
       {open && <p className="mt-1.5 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed whitespace-pre-line">{info}</p>}
     </div>

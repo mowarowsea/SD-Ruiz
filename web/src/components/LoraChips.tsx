@@ -42,7 +42,7 @@ export function LoraChips({
         ＋ LoRA
       </button>
       {problems.map((p) => (
-        <p key={p} className="w-full px-1 text-[11px] break-words text-danger">
+        <p key={p} className="w-full px-1 text-2xs break-words text-danger">
           {p}
         </p>
       ))}

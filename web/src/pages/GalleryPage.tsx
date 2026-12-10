@@ -163,7 +163,7 @@ export function GalleryPage({ active, meta, onUseSettings }: { active: boolean; 
         ))}
       </div>
 
-      {total !== null && <p className="-mt-2 mb-3 text-[11px] text-muted">{total.toLocaleString()} 件</p>}
+      {total !== null && <p className="-mt-2 mb-3 text-2xs text-muted">{total.toLocaleString()} 件</p>}
       {error && <p className="mb-3 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-xs break-words text-danger">{error}</p>}
 
       {groups.map((g) => (
@@ -219,7 +219,7 @@ function TagBadges({ tags }: { tags: GalleryTag[] }) {
   return (
     <div className="pointer-events-none absolute top-1 right-1 flex gap-1">
       {tags.map((t) => (
-        <span key={t.id} className="rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] leading-none text-accent">
+        <span key={t.id} className="rounded-full bg-black/60 px-1.5 py-0.5 text-2xs leading-none text-accent">
           {t.name === "like" ? "♥" : t.name}
         </span>
       ))}
