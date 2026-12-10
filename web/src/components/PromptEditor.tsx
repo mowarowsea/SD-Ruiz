@@ -1,10 +1,11 @@
 import { autocompletion } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { Compartment, EditorState } from "@codemirror/state";
+import { foldedRanges, unfoldEffect } from "@codemirror/language";
+import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, keymap, lineNumbers as lineNumbersExt, MatchDecorator, placeholder as placeholderExt, tooltips, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { faCheck, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState } from "react";
 import { isUsed, promptCompletion, translateSelection, translationColumn } from "../prompt/complete";
 import { promptHighlight } from "../prompt/highlight";
 import { foldAll, promptStructure } from "../prompt/structure";
@@ -29,8 +30,15 @@ const theme = EditorView.theme(
   { dark: true },
 );
 
+/** 外から呼べる操作 */
+export interface PromptEditorHandle {
+  /** from〜to を見せる: 畳んでいれば開き、画面の中ほどまでスクロールして少しのあいだ光らせる (フォーカスはしない。スマホでキーボードが出ないように) */
+  reveal(from: number, to: number): void;
+}
+
 /** シンタックスハイライトと補完つきのプロンプト入力欄 */
 export function PromptEditor({
+  ref,
   value,
   onChange,
   placeholder,
@@ -41,6 +49,7 @@ export function PromptEditor({
   highlight = "",
   collapsedLines,
 }: {
+  ref?: Ref<PromptEditorHandle>;
   value: string;
   onChange?: (v: string) => void;
   placeholder?: string;
@@ -89,6 +98,7 @@ export function PromptEditor({
           tooltips({ parent: document.body }),
           theme,
           found.current.of(foundHighlight(highlight)),
+          flashField,
           collapse.current.of([]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) changeRef.current?.(u.state.doc.toString());
@@ -112,6 +122,8 @@ export function PromptEditor({
       foldAll(v);
     }
   }, [value]);
+
+  useImperativeHandle(ref, () => ({ reveal: (from, to) => view.current && reveal(view.current, from, to) }), []);
 
   useEffect(() => {
     view.current?.dispatch({ effects: found.current.reconfigure(foundHighlight(highlight)) });
@@ -176,6 +188,38 @@ function collapseTheme(lines: number, overflowing: boolean) {
 }
 
 const foundMark = Decoration.mark({ class: "pt-found" });
+
+// reveal で光らせるところ。null で消す
+const flashEffect = StateEffect.define<{ from: number; to: number } | null>();
+const flashMark = Decoration.mark({ class: "pt-flash" });
+const flashField = StateField.define({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    deco = deco.map(tr.changes);
+    for (const e of tr.effects) if (e.is(flashEffect)) deco = e.value ? Decoration.set([flashMark.range(e.value.from, e.value.to)]) : Decoration.none;
+    return deco;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+const flashTimers = new WeakMap<EditorView, ReturnType<typeof setTimeout>>();
+
+function reveal(view: EditorView, from: number, to: number) {
+  const len = view.state.doc.length;
+  from = Math.min(from, len);
+  to = Math.min(Math.max(to, from), len);
+  const effects: StateEffect<unknown>[] = [];
+  // 当たったところにかかっている畳みを開く
+  foldedRanges(view.state).between(from, to, (a, b) => {
+    effects.push(unfoldEffect.of({ from: a, to: b }));
+  });
+  effects.push(flashEffect.of({ from, to }), EditorView.scrollIntoView(from, { y: "center" }));
+  view.dispatch({ effects });
+  clearTimeout(flashTimers.get(view));
+  flashTimers.set(
+    view,
+    setTimeout(() => view.dispatch({ effects: flashEffect.of(null) }), 1600),
+  );
+}
 
 /** 検索に当たったところ (大文字・小文字は区別しない) */
 function foundHighlight(query: string) {

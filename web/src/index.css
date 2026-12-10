@@ -42,7 +42,8 @@
   --radius-xl: var(--r-lg);
   --radius-2xl: var(--r-lg);
 }
-
+
+
 
 html,
 body {
@@ -285,6 +286,23 @@ input[type="number"]::-webkit-outer-spin-button {
 .pt-found {
   background: rgba(201, 155, 171, 0.35);
   border-radius: var(--r-sm);
+}
+
+/* 検索の一覧から飛んだところ (web/src/components/PromptEditor.tsx の reveal) */
+.pt-flash {
+  border-radius: var(--r-sm);
+  animation: pt-flash 1.6s ease-out;
+}
+@keyframes pt-flash {
+  0%,
+  40% {
+    background: rgba(201, 155, 171, 0.85);
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+  100% {
+    background: rgba(201, 155, 171, 0.35);
+    box-shadow: 0 0 0 2px transparent;
+  }
 }
 
 /* スペースと改行 (web/src/prompt/whitespace.ts)。1 文字に 1 つ点を打つ */

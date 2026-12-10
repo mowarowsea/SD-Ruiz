@@ -8,7 +8,7 @@ import { LoraChips } from "../components/LoraChips";
 import { LoraSheet } from "../components/LoraSheet";
 import { BaseBadge, Thumb } from "../components/Thumb";
 import { addLora, findLoras, removeLora } from "../prompt/lora";
-import { PromptEditor } from "../components/PromptEditor";
+import { PromptEditor, type PromptEditorHandle } from "../components/PromptEditor";
 import { ParamsAccordion } from "../components/ParamsAccordion";
 import { RecommendSheet } from "../components/RecommendSheet";
 import { RecommendTip, TipValue } from "../components/RecommendTip";
@@ -49,6 +49,9 @@ export function GeneratePage({
   const [sheet, setSheet] = useState<"checkpoint" | "lora" | "recommend" | null>(null);
   // Prompt / Negative の検索・置換。null なら閉じている
   const [find, setFind] = useState<string | null>(null);
+  // 検索の一覧から当たったところへ飛ぶため
+  const promptEditor = useRef<PromptEditorHandle>(null);
+  const negativeEditor = useRef<PromptEditorHandle>(null);
   const whitespaceVisible = useWhitespaceVisible();
   const usedLoras = useMemo(() => new Set(findLoras(form.prompt).map((u) => u.name)), [form.prompt]);
   const model = meta?.models.find((m) => m.title === form.checkpoint);
@@ -222,12 +225,12 @@ export function GeneratePage({
       >
         Prompt
       </Label>
-      {find !== null && <FindReplace query={find} onQuery={setFind} texts={{ prompt: form.prompt, negative: form.negative }} onChange={patch} onClose={() => setFind(null)} />}
-      <PromptEditor value={form.prompt} onChange={(prompt) => patch({ prompt })} placeholder="masterpiece, best quality, 1girl, ..." minHeight="9rem" highlight={find ?? ""} collapsedLines={5} />
+      {find !== null && <FindReplace query={find} onQuery={setFind} texts={{ prompt: form.prompt, negative: form.negative }} onChange={patch} onReveal={(key, from, to) => (key === "prompt" ? promptEditor : negativeEditor).current?.reveal(from, to)} onClose={() => setFind(null)} />}
+      <PromptEditor ref={promptEditor} value={form.prompt} onChange={(prompt) => patch({ prompt })} placeholder="masterpiece, best quality, 1girl, ..." minHeight="9rem" highlight={find ?? ""} collapsedLines={5} />
       <LoraChips prompt={form.prompt} onChange={(prompt) => patch({ prompt })} onAdd={() => setSheet("lora")} problem={loraProblem} />
 
       <Label tip={rec?.negative ? <PromptTip text={rec.negative} command="/negative" /> : null}>Negative</Label>
-      <PromptEditor value={form.negative} onChange={(negative) => patch({ negative })} placeholder="lowres, bad anatomy, ..." minHeight="6rem" highlight={find ?? ""} collapsedLines={5} />
+      <PromptEditor ref={negativeEditor} value={form.negative} onChange={(negative) => patch({ negative })} placeholder="lowres, bad anatomy, ..." minHeight="6rem" highlight={find ?? ""} collapsedLines={5} />
 
       <div className="mt-4">
         <ParamsAccordion value={form} onChange={patch} meta={meta} lastSeed={lastSeed} rec={rec} arch={model?.arch ?? null} />
