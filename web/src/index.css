@@ -1,17 +1,25 @@
 @import "tailwindcss";
+/* 色の決まりは自作サービス共通 (platform-kit の theme/theme.css の写し)。SD-Ruiz が書くのはテーマ色だけ */
+@import "./theme.css";
 
-/* Atelier テーマ (暖色寄りのダーク + くすんだローズ) */
+/* Atelier テーマ (くすんだローズ)。今は暗い表示だけ (index.html の <html data-theme="dark"> で固定)。
+   プロンプトの色分けなどが暗い地に合わせた淡い色なので、明るい表示を足すならそれも作り直す */
+:root {
+  /* テーマ色。暗い表示では theme.css が明るさを +0.10 するので、見えるアクセントは元の #c99bab になる */
+  --seed: oklch(from #c99bab calc(l - 0.1) c h);
+}
 @theme {
-  --color-bg: #171214;
-  --color-surface: #221a1e;
-  --color-surface2: #2b2126;
-  --color-line: #3b2e34;
-  --color-ink: #f2e6ea;
-  --color-muted: #9b8a91;
-  --color-accent: #c99bab;
-  --color-accent-ink: #22101a;
-  --color-ok: #8fbf6a;
-  --color-danger: #e07a7a;
+  /* 地・面・線・字はテーマ色の色相のまま、決まった明るさと鮮やかさで theme.css が作る */
+  --color-bg: var(--bg);
+  --color-surface: var(--sf);
+  --color-surface2: var(--sf2);
+  --color-line: var(--ln);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink2);
+  --color-accent: var(--ac);
+  --color-accent-ink: var(--on);
+  --color-ok: var(--ok);
+  --color-danger: var(--bad);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
   --font-serif: "DM Serif Display", serif;
