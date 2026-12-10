@@ -56,17 +56,24 @@ export function App() {
 
   return (
     <>
-      <header className="mx-auto flex max-w-xl items-center justify-between px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-2">
-        <div className="flex items-center gap-2 font-serif text-2xl tracking-wide">
-          <img src="/favicon.svg" alt="" width={36} height={36} className="block size-9" />
-          <span>
-            SD-Ru<span className="text-accent">i</span>z
-          </span>
+      {/* 画面上の帯。地・高さ・ロゴの寸法は自作サービス共通 (theme.css の --hd-*)。
+          iPhone の切り欠きの分は帯の地を上へ伸ばして埋める */}
+      <header
+        className="sticky top-0 z-30 border-b border-line pt-[env(safe-area-inset-top)]"
+        style={{ background: "var(--hd-bg)", backdropFilter: "var(--hd-blur)", WebkitBackdropFilter: "var(--hd-blur)" }}
+      >
+        <div className="mx-auto flex max-w-xl items-center justify-between px-4" style={{ height: "var(--hd-h)" }}>
+          <div className="flex items-center gap-2 font-serif leading-none tracking-wide" style={{ fontSize: "var(--hd-name)" }}>
+            <img src="/favicon.svg" alt="" width={28} height={28} className="block" style={{ width: "var(--hd-mark)", height: "var(--hd-mark)" }} />
+            <span>
+              SD-Ru<span className="text-accent">i</span>z
+            </span>
+          </div>
+          <ForgeBadge status={status} serverDown={serverDown} />
         </div>
-        <ForgeBadge status={status} serverDown={serverDown} />
       </header>
 
-      <main className="mx-auto max-w-xl px-4 pt-2">
+      <main className="mx-auto max-w-xl px-4 pt-3">
         {serverDown ? (
           <Notice>SD-Ruiz サーバーに接続できません</Notice>
         ) : starting ? (
