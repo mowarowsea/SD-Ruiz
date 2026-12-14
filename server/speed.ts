@@ -1,5 +1,5 @@
 // 生成の速さと画質を変える設定 (Params の「DMD2」「高速化」「PAG」「APG」)。フォームの値は変えず、Forge に送る直前に差し替える。
-// 数字は 2026-10-11 のベンチマーク (semiRealIllustrious・960x1440・20 ステップ比) から
+// 数字はベンチマーク (semiRealIllustrious・960x1440・20 ステップ比) から (docs/adr/2026-10-11_speedups_and_guidance.md)
 
 import type { Txt2ImgRequest } from "./forge.js";
 

@@ -76,7 +76,7 @@ Forge は渡したものが無くても教えてくれない。知らない Chec
 ## ファイルの名前の決まりごと (ギャラリー)
 
 - 生成のたびに `override_settings` で `samples_filename_pattern: "[seed]-[job_timestamp]"` と `grid_extended_filename: true` を送る。元画像 `00123-<seed>-<生成ID 14桁>.png`、grid `grid-0020-<seed>-<生成ID>.jpg`。同じ生成 ID が対応
-- 生成 ID の無い古いもの (2026-10-04 より前) は時間 (2 分以内) と Seed の連番で推定する (`gallery.ts` の `outputMap`)
+- 生成 ID の無い古いもの (古いデータ形式対応) は時間 (2 分以内) と Seed の連番で推定する (`gallery.ts` の `outputMap`)
 - 保管庫 (Saved) の名前は Forge の Save に合わせる: grid `<日付>_grid-0020.jpg`、元画像 `<grid の名前>_<元の名前>`。古い Save には `images_` 接頭辞付きもある。保管庫のタグは `Saved/.sd-ruiz-tags.json`、記録が無ければ Like
 - 枚数は `batch_size: 1, n_iter: N` で送る (Anima の LLM 系 TE はバッチ内でプロンプト長が違うと落ちる)
 - `dp_write_raw_template: true` で書いたままのプロンプトを `Template` として PNG に残す (コメントは Dynamic Prompts / Forge が消すため)

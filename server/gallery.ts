@@ -9,7 +9,7 @@
 //   名前は Forge の Save に合わせ、grid は "2026-10-01_grid-0020.jpg"、元画像は "<grid の名前>_<元の名前>"
 //
 // grid の元画像は、名前の末尾の生成 ID (job_timestamp) が同じ単体画像 ("grid-0020-<seed>-<ID>.jpg" と "00123-<seed>-<ID>.png")。
-// SD-Ruiz が生成のたびにこの名前の書式を Forge に送る (2026-10-04 から)。それより前の ID の無いものは、
+// SD-Ruiz が生成のたびにこの名前の書式を Forge に送る。古いデータ形式対応: ID の無いものは、
 // 「1 つ前の grid から、この grid までの間に保存された単体画像」とみなす (Forge は単体画像を書いたあとに grid を書く)。
 // バッチ 1 の生成 (grid なし) を取り違えないよう、grid との時間差と Seed でも絞る。
 
@@ -116,7 +116,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 
 /**
  * ファイル名の末尾の生成 ID ("00123-<seed>-20261004153012.png" / "grid-0020-<seed>-20261004153012.jpg")。
- * 6 月以前の "00052-20260630093422.png" (Seed の代わりに日時) は数字が 1 組だけなので当てはまらない
+ * 古いデータ形式対応: "00052-20260630093422.png" (Seed の代わりに日時) は数字が 1 組だけなので当てはまらない
  */
 function fileJobId(name: string) {
   const m = /^(?:grid-)?\d+-\d+-(\d{14})\.\w+$/i.exec(name);
@@ -556,7 +556,7 @@ export class Gallery {
       let start = 0;
       if (win.length > 1 && seeds.every((s) => s !== null)) {
         start = win.length - 1;
-        // 6 月以前は名前の数字が Seed ではなく日時 ("00052-20260630093422.png") で、バッチ内で同じ値になる
+        // 古いデータ形式対応: 名前の数字が Seed ではなく日時のもの ("00052-20260630093422.png") で、バッチ内で同じ値になる
         while (start > 0 && (seeds[start - 1] === seeds[start]! - 1 || seeds[start - 1] === seeds[start])) start--;
       }
       const run = win.slice(start);

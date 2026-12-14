@@ -6,7 +6,7 @@
 // - models/Stable-diffusion/ models/Lora/  モデルと付随ファイル。同じ名前を前にも捨てていたら <日時>/ の下
 // - wildcards/<名前>.txt
 // モデルとワイルドカードは元の場所を <捨てたファイル>.sd-ruiz-trash.json ({ from, at }) に書いておく。
-// 記録の無い古いもの (2026-11-12 より前) は戻し先を推定する: 画像は出力フォルダの名前、モデルは Forge の一覧の共通のフォルダ、
+// 古いデータ形式対応: 記録の無いものは戻し先を推定する: 画像は出力フォルダの名前、モデルは Forge の一覧の共通のフォルダ、
 // ワイルドカードは wildcards/ からの相対パス
 
 import { existsSync, readFileSync, rmSync, statSync } from "node:fs";

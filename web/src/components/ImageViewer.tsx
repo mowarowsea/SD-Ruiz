@@ -83,7 +83,7 @@ export function ImageViewer({
     return () => removeEventListener("keydown", onKey);
   });
 
-  // タップ・キーで index が変わったら、そのマスへ一気に飛ぶ (今までどおり)。
+  // タップ・キーで index が変わったら、そのマスへ一気に飛ぶ。
   // 払って変わったときは既にそのマス (か複製のマス) にいるので何もしない。開いた直後は描く前に本物のマスへ合わせる
   const opened = useRef(false);
   useLayoutEffect(() => {

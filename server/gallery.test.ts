@@ -28,7 +28,7 @@ function put(path: string, mtime: number, body: Buffer | string = "x") {
 }
 
 const files = {
-  // 生成 ID 付き (2026-10-04 以降の名前): grid と元画像は ID で結び付く
+  // 生成 ID 付きの名前: grid と元画像は ID で結び付く
   grid1: "",
   img1a: "",
   img1b: "",
