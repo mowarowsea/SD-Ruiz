@@ -1,6 +1,7 @@
 # SD-Ruiz — 仕様書 (SPEC.md)
 
-> ドラフト。設計相談で決まった内容を記録していく。
+> 設計相談で決まった内容を記録していく。ここには今の仕様と理由だけを書き、
+> いつ何と比べて決めたか・棄却した案・決めた実測は [docs/adr/](docs/adr/) に 1 判断 1 ファイルで置く。
 
 ## 1. 概要 & コンセプト
 
@@ -41,13 +42,13 @@ Forge Neo の Gradio UI を使わず、生成エンジンとしてだけ利用�
 - txt2img のみ (img2img / inpaint / ControlNet / ADetailer / Hires fix は対象外)
 - 画面: 下部ナビに 生成 / ギャラリー / Extras。Extras はたまに使うおまけ機能 (ゴミ整理 / ワイルドカード / タグの訳 / Forge 起動・診断) で、タップすると Extras ボタンのすぐ上に小さなメニューが出る (メニュー専用のページは作らない)。機能はここに増やしていく。メニューは名前だけで説明文は付けない (準備中のものだけ「準備中」と出す)。スマホで入力欄にフォーカスが入ってからキーボードが閉じる (かフォーカスが外れる) までは下部ナビを隠す (キーボードと一緒にせり上がって画面がずれるので)。キーボードが出ている間にフォーカスが外れたときは、キーボードが閉じきってから戻す (閉じかけのキーボードの上に一瞬出てちらつくので)
 - 説明文は見出しの (i) を押したときだけ出す (どの画面も同じ)
-- 文字: ロゴ (「SD-Ruiz」のみ) だけ Serif (DM Serif Display)。それ以外は DryEyes と同じ OS 標準のゴシック (-apple-system / Segoe UI など。日本語は OS の既定)。プロンプト・ファイル名・ログ・数値は等幅 (JetBrains Mono)。アイコンは Font Awesome
-- デザイン: Atelier (暖色寄りのダーク + セリフ体の見出し)、アクセントは彩度を落としたローズ `#c99bab` (`mockups/index.html`)
+- 文字: ロゴ (「SD-Ruiz」のみ) だけ Serif (DM Serif Display)。本文は自作サービス共通の字 (英数字は DM Sans、日本語は OS の字)。プロンプト・ファイル名・ログ・数値は等幅 (JetBrains Mono、同梱)。アイコンは Font Awesome
+- デザイン: 暗い表示だけ。色・字の大きさ・角・帯・本文の幅は自作サービス共通のテーマ (`web/src/theme.css`、platform-kit の写し) で、テーマ色を `--seed` に書くだけ (暗い表示のアクセントは彩度を落としたローズ `#c99bab`)。元のデザイン (Atelier) は `mockups/index.html` ([経緯](docs/adr/2026-12-10_shared_theme.md))
 - 生成画面: Prompt と Negative は常に表示 (Negative もよく使う)。Params (サイズ / Steps / CFG / Sampler / Scheduler / Seed / Batch) はほとんど変えないのでアコーディオンで畳む
   - 畳んだ状態の要約の右端に Seed が固定かランダムかを出す (鍵「固定」は色付きで目立たせる / サイコロ「ランダム」は控えめ)。絵文字は使わずアイコンで
   - Params の最後に「高速化」のチェック。オンなら、途中のステップの UNet を前のステップから予測して計算を省く (Forge の拡張 `forge-extensions/ruiz-spectrum`。内蔵の Spectrum を、cond / uncond を混ぜて落ちないように直したもの)。生成ごとに `alwayson_scripts` で付けるので Forge の再起動は要らない
     - 説明文は「SDXL向け。ステップ数が多いほど大きくなります。(sd_forge_spectrum(改))」(詳しい説明より、いつ使うか・中身が何かが分かるように)
-    - 20 ステップで約 1.27 倍速く、絵はほぼ変わらない (2026-10-11 のベンチマーク)
+    - 20 ステップで約 1.27 倍速く、絵はほぼ変わらない ([ベンチマーク](docs/adr/2026-10-11_speedups_and_guidance.md))
     - SDXL 系 (Illustrious / NoobAI / Pony / SDXL) だけ。それ以外のモデルではチェックを薄くして、オンのままでも送らない
     - DMD2 と一緒には使えない (DMD2 中はチェックを薄くして送らない)
     - オンのときは畳んだ要約に稲妻「高速」を出す。最後の生成の設定として残る。ギャラリーの設定を使うときは、生成情報に `spec_w` があればオン
@@ -58,11 +59,10 @@ Forge Neo の Gradio UI を使わず、生成エンジンとしてだけ利用�
     - LoRA は config の `dmd2Lora` (既定 `dmd2_sdxl_4step_lora_fp16`)。Forge に無ければ生成前にエラーにする
     - ギャラリーの設定を使うときは、プロンプトに DMD2 の LoRA があれば外して DMD2 をオン (重み 0.9 以上なら最速、それ未満なら Negative あり)。Steps などは DMD2 の値なので持ってこない
   - 高速化の下に「PAG」と「APG」のチェック。CFG の押し方を変える誘導で、Forge の拡張 `forge-extensions/ruiz-guidance` (Guidance (Ruiz)) を生成ごとに `alwayson_scripts` で付ける。SDXL 系だけ。DMD2 中は使わない
-    - PAG: 説明は「プロンプトに従いやすく、くっきりする。約 1.4 倍遅い (Perturbed-Attention Guidance)」。middle ブロックの self-attention を崩した予測から離す。強さは 2 (3 だと陰影を描き込みすぎた)
+    - PAG: 説明は「プロンプトに従いやすく、くっきりする。約 1.4 倍遅い (Perturbed-Attention Guidance)」。middle ブロックの self-attention を崩した予測から離す。強さは 2 ([経緯](docs/adr/2026-10-11_speedups_and_guidance.md))
     - APG: 説明は「雰囲気を変える。淡く柔らかいトーンになる。CFG 10 で生成 (Adaptive Projected Guidance)」。CFG の押す向きのうち、色・明るさを焼く成分を捨てる。フォームの CFG は変えず、BFF が 10 に差し替える (APG 中は CFG の欄を薄くして、使う値を出す)
     - 高速化・PAG・APG は重ねられる (Spectrum は PAG の追加の計算を予測に混ぜない)。オンのものは畳んだ要約に「⚡PAG+APG」のように出す
     - ギャラリーの設定を使うときは、生成情報に `pag_scale` / `apg` があればオン。APG のときは CFG を持ってこない
-    - 2026-10-11 のベンチマーク (8 seed): PAG 2 は追従が上がった感触でトーンの変化も許容内。APG (CFG 10) は淡いトーンになり、雰囲気を変える機能としてはあり。WD14 tagger の採点では差が誤差の範囲だった
   - 生成ボタンは下部ナビの上に浮かせて固定する。スマホで入力欄にフォーカスがある (キーボードが出ている) 間は下部ナビと一緒に隠す (キーボードの上に重なって邪魔になるため)。下部ナビは低め
   - PC 向けに Ctrl+Enter (Mac は ⌘+Enter) でも生成する (プロンプト欄の中でも効く。シートを開いている間は効かない)
 - 数値は基本的に手打ちで入力する (スライダーは使わない)
@@ -320,4 +320,4 @@ Civitai の説明文に書かれた推奨設定 (Steps / CFG / Sampler など) �
 - 配信は `@fastify/compress` で圧縮する (Tailscale 越しのスマホ向け)
 
 ## 5. 未決事項
-- デザインの方向性 (モックアップで確認する)
+- なし

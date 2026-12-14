@@ -1,6 +1,6 @@
 # SD-Ruiz
 
-Forge Neo を生成エンジンとして使う、スマホファーストの txt2img 専用フロントエンド + BFF。仕様は SPEC.md (決まったことは全部ここ。設計相談で決まったら更新する)。
+Forge Neo を生成エンジンとして使う、スマホファーストの txt2img 専用フロントエンド + BFF。仕様は SPEC.md (決まったことは全部ここ。設計相談で決まったら更新する)。なぜそう決めたか・棄却した案は docs/adr/ (下の「文書の置き場」)。
 
 ## 使い方 (機能の判断の前提)
 
@@ -10,6 +10,15 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 - **主にスマホ** (Tailscale 越し)。片手・縦画面・ソフトキーボード前提。PC は補助。だから数値は手打ち、シートとボトムナビ、キーボードが出ている間の挙動に気を使う、画像は WebP で軽く
 
 迷ったら「ガチャを回す手が止まらないか」「スマホで片手で済むか」で決める。
+
+## 文書の置き場
+
+- 「いま、どう動くか・なぜそう動くか」は SPEC.md とこのファイルとコードが正本。振る舞いを変えたら同じコミットで直す
+- **いつ・何と比べて決めたか、何を棄却したか、決めた実測**は `docs/adr/` に 1 判断 1 ファイル（書き方は [docs/adr/README.md](docs/adr/README.md)）
+- **振る舞いを変える提案の前には、`grep -rln "<ファイルのパスやキーワード>" docs/adr` で関係する判断を読む**
+  （一見不揃いな規則が意図した仕様のことがある。キーボードの判定や生成ボタンの待ちなど）。現状調査・振る舞いを変えない修正では読まなくてよい
+- 相談しながら決めたら、判断 1 件ごとに `docs/adr/YYYY-MM-DD_<要約>.md` を足し、棄却した案とその理由も書く。
+  SPEC には理由・目的だけを残し、経緯・棄却案・実測は ADR へ（SPEC からは `[経緯](docs/adr/…)` とリンクする）
 
 ## 守ること
 
@@ -90,4 +99,4 @@ Forge は渡したものが無くても教えてくれない。知らない Chec
 - `npm run dev` (BFF 3940 + Vite 5940)、本番は `start.bat` (ビルドして BFF が配信)。LocalLauncher に 1 サービスとして登録し `/api/health` で見る
 - `npm test` (vitest。`server/*.test.ts` と `web/src/**/*.test.ts`)。ファイルを触るテストは一時フォルダ (`server/testing/tmp.ts`) に作る。Forge と LocalLauncher は fetch を偽物に差し替える (`server/testing/forge.ts`)。CodeMirror と React の描画は対象外
 - `npm run typecheck` (server と web の両方)
-- 生成の速さ・画質の比較は `npx tsx tools/bench.ts <spec.json>` (seed 固定で設定違いを生成し、時間・PSNR・WD14 tagger でのプロンプト追従の採点・比較グリッドを `data/bench/` に出す。使い方はファイル先頭、採点の準備は `tools/score/score.py` の先頭)。数字を SPEC に書くときは日付も
+- 生成の速さ・画質の比較は `npx tsx tools/bench.ts <spec.json>` (seed 固定で設定違いを生成し、時間・PSNR・WD14 tagger でのプロンプト追従の採点・比較グリッドを `data/bench/` に出す。使い方はファイル先頭、採点の準備は `tools/score/score.py` の先頭)。数字は日付と一緒に docs/adr に残し、SPEC には結果の要点だけ書いてリンクする
