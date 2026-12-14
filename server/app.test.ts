@@ -17,6 +17,16 @@ import { fakeForge, idleProgress, tinyPngBase64 } from "./testing/forge.js";
 import { tempDir } from "./testing/tmp.js";
 import { Wildcards } from "./wildcards.js";
 
+// 診断が読む Windows のイベントログとメモリは、この PC の今の状態で変わる (空きが 6GB を切ると警告が付く)。
+// 結果が手元の空き具合に左右されないよう、十分空いている固定の値にする
+vi.mock("./forge-doctor.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./forge-doctor.js")>()),
+  windowsInfo: async () => ({
+    events: [],
+    memory: { ramTotal: 32 * 1024 ** 3, ramFree: 16 * 1024 ** 3, commitLimit: 48 * 1024 ** 3, commitFree: 24 * 1024 ** 3, forgePid: null, forgeBytes: null, top: [] },
+  }),
+}));
+
 let tmp: ReturnType<typeof tempDir>;
 let forge: ReturnType<typeof fakeForge>;
 let app: Awaited<ReturnType<typeof createApp>>;
