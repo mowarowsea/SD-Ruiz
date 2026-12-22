@@ -83,6 +83,45 @@ describe("TagDictionary", () => {
     });
   });
 
+  describe("search: 近い綴り", () => {
+    const names = (q: string) =>
+      dict()
+        .search(q)
+        .map((h) => (h.fuzzy ? `~${h.name}` : h.name));
+    beforeEach(() =>
+      writeFileSync(
+        join(tagsDir, "danbooru.csv"),
+        ["blush,0,3000000,", "ribbon,0,900000,", 'cleavage,0,800000,"clevage"', "embarrassed,0,97000,", "nervous,0,12000,", "nervous_smile,0,3000,", "narvy,4,120,", "nervoso,0,3,"].join("\n"),
+      ),
+    );
+
+    it("母音・L と R・文字のダブりを間違えていても見つける", () => {
+      expect(names("narvous")[0]).toBe("~nervous");
+      expect(names("nurvase")).toContain("~nervous");
+      expect(names("embarased")[0]).toBe("~embarrassed");
+      expect(names("crevage")[0]).toBe("~cleavage");
+      expect(names("ribon")[0]).toBe("~ribbon");
+    });
+
+    it("書いたとおりに当たるものは先に出し、同じタグを 2 度出さない", () => {
+      expect(names("narv").slice(0, 2)).toEqual(["narvy", "~nervous"]);
+      expect(names("nervous_s")).toEqual(["nervous_smile"]);
+    });
+
+    it("書いたとおりのタグ・別名があるとき、短すぎるとき、かけ離れているときは出さない", () => {
+      expect(names("nervous")).toEqual(["nervous", "nervous_smile"]);
+      expect(names("clevage")).toEqual(["cleavage"]);
+      expect(names("nrv")).toEqual([]);
+      expect(names("xylophone")).toEqual([]);
+    });
+
+    it("レーティングと品質の語は、タグの CSV に無くても出す", () => {
+      expect(dict().search("expl")[0]).toMatchObject({ name: "explicit", unknown: true, translation: "性的 (レーティング)" });
+      expect(names("exprisit")).toEqual(["~explicit"]);
+      expect(names("mastapiece")).toEqual(["~masterpiece"]);
+    });
+  });
+
   describe("lookup", () => {
     it("別名は元のタグにし、無い語は unknown", () => {
       const [a, b, c] = dict().lookup(["1girls", "Blue Hair", "nonexistent"]);

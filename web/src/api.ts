@@ -239,6 +239,8 @@ export interface TagHit {
   edited?: boolean;
   /** タグの CSV に無い語 */
   unknown?: boolean;
+  /** 綴りの近いもの (書いたとおりには当たっていない) */
+  fuzzy?: boolean;
 }
 
 export interface Lora {

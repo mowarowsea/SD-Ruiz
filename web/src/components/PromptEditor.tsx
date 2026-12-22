@@ -6,7 +6,7 @@ import { Decoration, EditorView, keymap, lineNumbers as lineNumbersExt, MatchDec
 import { faCheck, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type Ref, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState } from "react";
-import { isUsed, promptCompletion, translateSelection, translationColumn } from "../prompt/complete";
+import { isUsed, keepOwnWord, promptCompletion, translateSelection, translationColumn } from "../prompt/complete";
 import { copyText } from "../clipboard";
 import { promptHighlight } from "../prompt/highlight";
 import { foldAll, promptStructure } from "../prompt/structure";
@@ -94,6 +94,7 @@ export function PromptEditor({
           promptStructure,
           whitespace.current.of(whitespaceVisible ? showWhitespace : []),
           translateSelection,
+          keepOwnWord,
           autocompletion({ override: [promptCompletion], icons: false, activateOnTypingDelay: 0, addToOptions: [translationColumn], optionClass: (c) => `cm-opt-${c.type ?? ""}${isUsed(c) ? " cm-opt-used" : ""}` }),
           // 補完の候補が入力欄の枠で切れないように body 直下に出す
           tooltips({ parent: document.body }),

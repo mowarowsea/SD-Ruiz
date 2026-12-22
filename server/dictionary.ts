@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FuzzyIndex } from "./fuzzy.js";
 
 export interface Tag {
   name: string;
@@ -23,7 +24,37 @@ export interface TagHit {
   edited?: boolean;
   /** タグの CSV に無い (訳だけあるもの・プロンプトに書いた独自の語) */
   unknown?: boolean;
+  /** 綴りの近いもの (うろ覚えの綴りから) */
+  fuzzy?: boolean;
 }
+
+/** danbooru のタグには無いが、プロンプトでよく使う語 (レーティングと品質) と訳 */
+const extraWords = new Map([
+  ["explicit", "性的 (レーティング)"],
+  ["questionable", "きわどい (レーティング)"],
+  ["sensitive", "ややきわどい (レーティング)"],
+  ["general", "全年齢 (レーティング)"],
+  ["nsfw", "R18"],
+  ["safe", "健全"],
+  ["masterpiece", "傑作"],
+  ["best_quality", "最高品質"],
+  ["amazing_quality", "すばらしい品質"],
+  ["great_quality", "とても良い品質"],
+  ["high_quality", "高品質"],
+  ["good_quality", "良い品質"],
+  ["normal_quality", "普通の品質"],
+  ["low_quality", "低品質"],
+  ["bad_quality", "悪い品質"],
+  ["worst_quality", "最低品質"],
+  ["very_aesthetic", "とても美しい"],
+  ["aesthetic", "美しい"],
+  ["newest", "最新の絵柄"],
+  ["recent", "最近の絵柄"],
+]);
+/** 近い綴りを探すのは、そこそこ使われているタグ (commonCount 以上) の候補がこれより少ないとき。珍しいキャラ名などが当たっていても、狙ったものとは限らない */
+const fewHits = 5;
+const commonCount = 1000;
+const fuzzyLimit = 6;
 
 /** `name,category,count,"alias1,alias2"` 形式の CSV を読む (ファイルは件数の多い順に並んでいる) */
 function parseTagCsv(text: string): Tag[] {
@@ -59,6 +90,9 @@ export class TagDictionary {
   private tags: Tag[] = [];
   private byName = new Map<string, Tag>();
   private byAlias = new Map<string, Tag>();
+  /** タグの CSV に無い extraWords */
+  private extras: string[] = [];
+  private fuzzy = new FuzzyIndex<string>([]);
   /** 配布されている訳 (複数ファイルは後ろのものが優先) */
   private base = new Map<string, string>();
   /** 自分で直した訳。base より優先する */
@@ -79,6 +113,12 @@ export class TagDictionary {
       this.byName.set(t.name, t);
       for (const a of t.aliases) if (!this.byAlias.has(a)) this.byAlias.set(a, t);
     }
+    this.extras = this.tags.length ? [...extraWords.keys()].filter((w) => !this.byName.has(w) && !this.byAlias.has(w)) : [];
+    this.fuzzy = new FuzzyIndex([
+      ...this.extras.map((word) => ({ word, value: word, count: 100_000 })),
+      // めったに使われないタグや、無名の作者・キャラまで混ぜると、狙ったものが埋もれる
+      ...this.tags.filter((t) => t.count >= (t.category === 0 || t.category === 5 ? 100 : commonCount)).flatMap((t) => [t.name, ...t.aliases.filter((a) => /^[\x21-\x7e]+$/.test(a))].map((word) => ({ word, value: t.name, count: t.count }))),
+    ]);
     for (const file of [translationFiles ?? []].flat()) {
       const p = join(tagsDir, file);
       if (existsSync(p)) parseTranslationCsv(readFileSync(p, "utf8"), this.base);
@@ -94,7 +134,7 @@ export class TagDictionary {
   }
 
   private translation(name: string) {
-    return this.user.get(name) ?? this.base.get(name);
+    return this.user.get(name) ?? this.base.get(name) ?? (this.extras.includes(name) ? extraWords.get(name) : undefined);
   }
 
   private hit(t: Tag, alias?: string): TagHit {
@@ -108,7 +148,7 @@ export class TagDictionary {
 
   /**
    * 前方一致 → 別名の前方一致 → 部分一致 の順に、それぞれ件数の多い順で返す。
-   * 日本語が混じっていれば訳から引く (逆引き)
+   * 候補が少なければ、綴りの近いものを後ろに足す (fuzzy)。日本語が混じっていれば訳から引く (逆引き)
    */
   search(query: string, limit = 20): TagHit[] {
     if (hasJapanese(query)) return this.searchTranslation(query, limit);
@@ -121,6 +161,8 @@ export class TagDictionary {
       seen.add(t.name);
       hits.push(this.hit(t, alias));
     };
+    const extras = q.length >= 3 ? this.extras.filter((w) => w.startsWith(q)).slice(0, limit) : [];
+    hits.push(...extras.map((w) => this.loose(w)));
     for (const t of this.tags) if (t.name.startsWith(q)) add(t);
     for (const t of this.tags) {
       if (hits.length >= limit) break;
@@ -128,6 +170,15 @@ export class TagDictionary {
       if (alias) add(t, alias);
     }
     if (q.length >= 3) for (const t of this.tags) if (t.name.includes(q)) add(t);
+    // 書いたとおりのタグがあるなら、綴りは合っている
+    if (q.length >= 4 && q.length <= 40 && hits.length < limit && hits.filter((h) => h.count >= commonCount).length < fewHits && !this.byName.has(q) && !this.byAlias.has(q) && !extras.includes(q)) {
+      const known = new Set(hits.map((h) => h.name));
+      for (const { word, value } of this.fuzzy.search(q, fuzzyLimit)) {
+        if (known.has(value) || hits.length >= limit) continue;
+        const t = this.byName.get(value);
+        hits.push({ ...(t ? this.hit(t, word === value ? undefined : word) : this.loose(value)), fuzzy: true });
+      }
+    }
     return hits;
   }
 

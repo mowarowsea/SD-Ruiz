@@ -1,7 +1,8 @@
 // プロンプトの入力補完 (タグ / ワイルドカード / LoRA)。挙動は tagcomplete の設定に合わせている
 
-import { type Completion, type CompletionContext, type CompletionResult, startCompletion } from "@codemirror/autocomplete";
-import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { acceptCompletion, closeCompletion, type Completion, type CompletionContext, type CompletionResult, selectedCompletion, selectedCompletionIndex, startCompletion } from "@codemirror/autocomplete";
+import { Prec } from "@codemirror/state";
+import { EditorView, keymap, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { api, loadLoras, type TagHit } from "../api";
 
 // アンダースコアを空白にしない顔文字系のタグ (tagcomplete の既定の除外リスト)
@@ -65,10 +66,28 @@ function usedInDoc(ctx: CompletionContext, from: number) {
   };
 }
 
-type Option = Completion & { used?: boolean; translation?: string };
+type Option = Completion & { used?: boolean; translation?: string; fuzzy?: boolean };
 
 /** 候補が同じ入力欄ですでに使われているか (補完の一覧で印を付ける) */
 export const isUsed = (c: Completion) => !!(c as Option).used;
+
+/**
+ * 「もしかして」しか無いときの Enter は改行のまま (わざと書いた独自の語を、近い綴りのタグに変えてしまわないよう)。
+ * 入れるときはタップか Tab (2 つ目からは ↓ で選んで Enter でも)。autocompletion() より前に置くこと
+ */
+export const keepOwnWord = Prec.highest(
+  keymap.of([
+    {
+      key: "Enter",
+      run(view) {
+        const c = selectedCompletion(view.state) as Option | null;
+        if (c?.fuzzy && selectedCompletionIndex(view.state) === 0) closeCompletion(view);
+        return false;
+      },
+    },
+    { key: "Tab", run: acceptCompletion },
+  ]),
+);
 
 /** 補完の一覧で、タグ名の隣に訳を出す */
 export const translationColumn = {
@@ -228,10 +247,11 @@ async function tagSource(ctx: CompletionContext): Promise<CompletionResult | nul
     options: tags.map(
       (t): Option => ({
         label: tagToPrompt(t.name),
-        detail: [t.alias && `← ${t.alias}`, formatCount(t.count)].filter(Boolean).join("  "),
+        detail: [t.alias && `← ${t.alias}`, !t.unknown && formatCount(t.count)].filter(Boolean).join("  "),
         translation: t.translation ?? "",
         type: `tag-${t.category}`,
         used: used.tag(t.name),
+        ...(t.fuzzy ? { fuzzy: true, section: { name: "もしかして", rank: 0 } } : {}),
         apply: (view, _c, from, to) => insertCompletion(view, from, to, tagToPrompt(t.name) + separatorAfter(view, to)),
       }),
     ),
