@@ -1,4 +1,4 @@
-// プロンプト補完の材料: tagcomplete のタグ CSV と和訳 CSV、自分で直した訳 (data/translations.csv)
+// プロンプト補完の材料: tagcomplete のタグ CSV と和訳 CSV、作り直した訳 (tag-ja.csv)、自分で直した訳 (data/translations.csv)
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -83,6 +83,8 @@ function parseTranslationCsv(text: string, map = new Map<string, string>()) {
   return map;
 }
 
+/** よく使うタグの訳を作り直したもの。言い換えを「、」で並べ、どの言葉からも引けるようにしてある */
+export const tagJaPath = fileURLToPath(new URL("./tag-ja.csv", import.meta.url));
 export const defaultUserTranslationPath = fileURLToPath(new URL("../data/translations.csv", import.meta.url));
 const hasJapanese = (s: string) => /[^\x00-\x7f]/.test(s);
 
@@ -104,6 +106,8 @@ export class TagDictionary {
     translationFiles: string | string[] | null,
     /** 自分で直した訳の保存先 */
     private readonly userPath = defaultUserTranslationPath,
+    /** 作り直した訳。translationFiles より優先し、自分で直した訳には負ける */
+    betterPath: string | null = null,
   ) {
     if (existsSync(userPath)) this.user = parseTranslationCsv(readFileSync(userPath, "utf8"));
     if (!tagsDir) return;
@@ -123,6 +127,7 @@ export class TagDictionary {
       const p = join(tagsDir, file);
       if (existsSync(p)) parseTranslationCsv(readFileSync(p, "utf8"), this.base);
     }
+    if (betterPath && existsSync(betterPath)) parseTranslationCsv(readFileSync(betterPath, "utf8"), this.base);
   }
 
   get size() {
@@ -182,7 +187,7 @@ export class TagDictionary {
     return hits;
   }
 
-  /** 訳から引く: 訳が前方一致するもの → 部分一致するもの、それぞれ件数の多い順 */
+  /** 訳から引く: 訳 (「、」で並べた言い換えのどれか) が前方一致するもの → 部分一致するもの、それぞれ件数の多い順 */
   private searchTranslation(query: string, limit: number): TagHit[] {
     const q = query.trim().toLowerCase();
     if (!q) return [];
@@ -193,7 +198,7 @@ export class TagDictionary {
       const i = tr.indexOf(q);
       if (i < 0) continue;
       const t = this.byName.get(name);
-      (i === 0 ? prefix : partial).push(t ? this.hit(t) : this.loose(name));
+      (i === 0 || tr.includes(`、${q}`) ? prefix : partial).push(t ? this.hit(t) : this.loose(name));
     }
     const byCount = (a: TagHit, b: TagHit) => b.count - a.count;
     return [...prefix.sort(byCount), ...partial.sort(byCount)].slice(0, limit);

@@ -12,7 +12,7 @@ import sharp from "sharp";
 import { archOf, builtinBaseSettings, familyOf } from "./base.js";
 import { CivitaiBrowser, CivitaiUnavailable } from "./civitai.js";
 import type { Config } from "./config.js";
-import { TagDictionary } from "./dictionary.js";
+import { TagDictionary, tagJaPath } from "./dictionary.js";
 import { analyze, currentWarnings, exitedSinceLastStart, windowsInfo } from "./forge-doctor.js";
 import { ForgeClient, ForgeError } from "./forge.js";
 import { Gallery, type Kind } from "./gallery.js";
@@ -61,7 +61,7 @@ export function defaultDeps(cfg: Config): AppDeps {
     civitai: new CivitaiBrowser(),
     translator: new Translator({ apiKey: cfg.groqApiKey, model: cfg.groqModel }, fileURLToPath(new URL("../cache/translations.json", import.meta.url))),
     gallery,
-    tags: new TagDictionary(cfg.forgeDir && join(cfg.forgeDir, "extensions/a1111-sd-webui-tagcomplete/tags"), cfg.tagFile, cfg.translationFiles),
+    tags: new TagDictionary(cfg.forgeDir && join(cfg.forgeDir, "extensions/a1111-sd-webui-tagcomplete/tags"), cfg.tagFile, cfg.translationFiles, undefined, tagJaPath),
     wildcards: new Wildcards(cfg.forgeDir && join(cfg.forgeDir, "extensions/sd-dynamic-prompts/wildcards"), () => gallery.trashDir()),
     launcher: new Launcher(cfg.launcherUrl?.replace(/\/+$/, "") ?? null, cfg.launcherServiceId),
   };

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { TagDictionary, tagKey } from "./dictionary.js";
+import { TagDictionary, tagJaPath, tagKey } from "./dictionary.js";
 import { tempDir } from "./testing/tmp.js";
 
 let tmp: ReturnType<typeof tempDir>;
@@ -80,6 +80,32 @@ describe("TagDictionary", () => {
       expect(hits.map((h) => h.name)).toEqual(["blue_hair"]);
       expect(dict().search("独自")[0]).toMatchObject({ name: "my_custom_tag", unknown: true });
       expect(dict().search("髪").map((h) => h.name)).toEqual(["long_hair", "blue_hair"]);
+    });
+  });
+
+  describe("作り直した訳", () => {
+    const better = () => {
+      const path = join(tmp.dir, "better.csv");
+      writeFileSync(path, "blue_hair,青い髪、青髪\nblue_sky,晴れた空、青空\n1girl,空色の女の子\n");
+      return new TagDictionary(tagsDir, "danbooru.csv", ["machine-jp.csv", "jp.csv"], userPath, path);
+    };
+
+    it("配布の訳より優先し、自分で直した訳には負ける", () => {
+      const d = better();
+      expect(d.lookup(["blue_hair", "long_hair"]).map((h) => h.translation)).toEqual(["青い髪、青髪", "長髪"]);
+      expect(d.setTranslation("blue_hair", "あおかみ").translation).toBe("あおかみ");
+    });
+
+    it("2 つ目からの言い換えも前方一致として扱う", () => {
+      // blue_hair は 2 つ目の「青髪」、blue_sky は 2 つ目の「青空」で前方一致
+      expect(better().search("青空").map((h) => h.name)).toEqual(["blue_sky"]);
+      expect(better().search("青").map((h) => h.name)).toEqual(["blue_hair", "blue_sky"]);
+    });
+
+    it("同梱の訳は、空欄や書き間違いが無い", () => {
+      const lines = readFileSync(tagJaPath, "utf8").trim().split(/\r?\n/);
+      expect(lines.filter((l) => !/^[^,]+,[^,]+$/.test(l) || /、、|,、|、$/.test(l))).toEqual([]);
+      expect(new Set(lines.map((l) => l.split(",")[0])).size).toBe(lines.length);
     });
   });
 

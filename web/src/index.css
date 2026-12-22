@@ -180,7 +180,7 @@ input[type="number"]::-webkit-outer-spin-button {
 /* 指で隣の行を押してしまわない高さ */
 @media (pointer: coarse) {
   .cm-tooltip.cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-autocomplete > ul > li {
-    min-height: 2.75rem;
+    min-height: 2.4rem;
   }
 }
 .cm-tooltip.cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-autocomplete > ul > li[aria-selected] {

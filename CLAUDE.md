@@ -59,6 +59,7 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 | `translate.ts` | 説明文の和訳。訳は `cache/translations.json` | Groq、ファイル |
 | `groq.ts` | Groq の呼び出しと無料枠の上限の待ち (`recommend.ts` と `translate.ts` で共通) | Groq |
 | `dictionary.ts` | タグ補完・和訳・逆引き (tagcomplete の CSV)。直した訳は `data/translations.csv` | ファイル |
+| `tag-ja.csv` | 作り直したタグの訳 (`タグ,訳、言い換え`)。配布の訳より優先。`dictionary.ts` が読む | — |
 | `fuzzy.ts` | うろ覚えの綴りから近いタグを探す (重み付きの編集距離)。`dictionary.ts` が使う | なし |
 | `wildcards.ts` | Dynamic Prompts の wildcards/ の編集 | ファイル |
 | `launcher.ts` | LocalLauncher に Forge の起動 / 再起動 / ログを頼む | LocalLauncher |
