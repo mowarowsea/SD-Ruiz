@@ -298,7 +298,7 @@ function ModelSheet({ model, owned, r18, onClose, onOpen }: { model: CivitaiMode
   const auto = shown.length * 4 >= list.items.length;
 
   return (
-    <Sheet open onClose={onClose} title="投稿された画像" aside={<CivitaiLink url={url} />}>
+    <Sheet open wide onClose={onClose} title="投稿された画像" aside={<CivitaiLink url={url} />}>
       <p className="text-sm font-semibold break-words">{model.name}</p>
       <p className="mt-0.5 text-2xs text-muted">{[model.creator && `@${model.creator}`, model.type, version.base].filter(Boolean).join(" · ")}</p>
       <div className="mt-3 flex items-center gap-2">
@@ -322,7 +322,7 @@ function ModelSheet({ model, owned, r18, onClose, onOpen }: { model: CivitaiMode
           {sort === "Newest" ? "新しい順" : "人気順"}
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {shown.map((p) => (
           <button key={p.id} onClick={() => onOpen(p)} className="relative overflow-hidden rounded-xl bg-surface2" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "2 / 3" }}>
             <CivitaiImg url={p.url} nsfwLevel={p.nsfwLevel} r18={r18} />
@@ -370,39 +370,44 @@ function PostSheet({ post, owned, meta, onClose, onUse }: { post: CivitaiPost; o
   const hasLora = post.loraVersions.length > 0 || /<lora:/i.test(post.prompt);
 
   return (
-    <Sheet open onClose={onClose} title="投稿" aside={post.by && `@${post.by}`}>
+    <Sheet open wide onClose={onClose} title="投稿" aside={post.by && `@${post.by}`}>
       <button onClick={onClose} className="mb-3 text-xs text-accent">
         <FontAwesomeIcon icon={faChevronLeft} /> 一覧へ
       </button>
-      <img src={civitaiImage(post.url, 1024)} alt="" className="mx-auto max-h-[50vh] rounded-xl object-contain" />
-      {post.noInfo ? (
-        <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">この投稿には生成情報 (プロンプトや設定) が付いていないので、見るだけです</p>
-      ) : (
-        <>
-          {post.extras.length > 0 && <p className="mt-3 text-2xs text-muted">{post.extras.join(" と ")} で仕上げた画像です (同じ設定でも、ここまでの絵にはなりません)</p>}
-          {hasLora && !known && <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">{owned ? "Forge が止まっているので、LoRA を持っているか確かめられません。プロンプトは投稿のままです" : "持っている LoRA を確かめています…"}</p>}
-          {known && hasLora && !done && <p className="mt-3 text-2xs text-muted">LoRA を Civitai で調べています…</p>}
-          {known && done && resolved.missing.length > 0 && (
-            <div className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">
-              <p>持っていない LoRA (プロンプトには入れていません)</p>
-              <ul className="mt-1.5 space-y-1.5">
-                {resolved.missing.map((m) => (
-                  <li key={m.name} className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 font-mono text-2xs break-all">
-                      {m.name}
-                      {!m.found && <span className="text-muted"> (Civitai で見つかりません)</span>}
-                    </span>
-                    {m.found && <CopyUrlButton url={civitaiPageUrl(m.found.modelId, m.found.versionId)}>URL</CopyUrlButton>}
-                  </li>
-                ))}
-              </ul>
-            </div>
+      {/* 幅の広い画面では、画像の横にプロンプトを並べる */}
+      <div className="sm:grid sm:grid-cols-2 sm:items-start sm:gap-5">
+        <img src={civitaiImage(post.url, 1024)} alt="" className="mx-auto max-h-[50vh] rounded-xl object-contain sm:sticky sm:top-0 sm:max-h-[75vh]" />
+        <div className="min-w-0">
+          {post.noInfo ? (
+            <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">この投稿には生成情報 (プロンプトや設定) が付いていないので、見るだけです</p>
+          ) : (
+            <>
+              {post.extras.length > 0 && <p className="mt-3 text-2xs text-muted">{post.extras.join(" と ")} で仕上げた画像です (同じ設定でも、ここまでの絵にはなりません)</p>}
+              {hasLora && !known && <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">{owned ? "Forge が止まっているので、LoRA を持っているか確かめられません。プロンプトは投稿のままです" : "持っている LoRA を確かめています…"}</p>}
+              {known && hasLora && !done && <p className="mt-3 text-2xs text-muted">LoRA を Civitai で調べています…</p>}
+              {known && done && resolved.missing.length > 0 && (
+                <div className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">
+                  <p>持っていない LoRA (プロンプトには入れていません)</p>
+                  <ul className="mt-1.5 space-y-1.5">
+                    {resolved.missing.map((m) => (
+                      <li key={m.name} className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 font-mono text-2xs break-all">
+                          {m.name}
+                          {!m.found && <span className="text-muted"> (Civitai で見つかりません)</span>}
+                        </span>
+                        {m.found && <CopyUrlButton url={civitaiPageUrl(m.found.modelId, m.found.versionId)}>URL</CopyUrlButton>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {resolved.renamed.length > 0 && <p className="mt-2 text-2xs break-all text-muted">手元の名前に直した LoRA: {resolved.renamed.map((r) => `${r.from} → ${r.to}`).join("、")}</p>}
+              {/* 調べ終わる前に使うと、名前の違う手持ちの LoRA まで外れてしまうので、終わるまで出さない */}
+              {(done || !hasLora) && <SampleInfo sample={{ ...post, prompt: resolved.prompt }} meta={meta} useNote="Checkpoint は今のまま変えません" onUse={onUse} />}
+            </>
           )}
-          {resolved.renamed.length > 0 && <p className="mt-2 text-2xs break-all text-muted">手元の名前に直した LoRA: {resolved.renamed.map((r) => `${r.from} → ${r.to}`).join("、")}</p>}
-          {/* 調べ終わる前に使うと、名前の違う手持ちの LoRA まで外れてしまうので、終わるまで出さない */}
-          {(done || !hasLora) && <SampleInfo sample={{ ...post, prompt: resolved.prompt }} meta={meta} useNote="Checkpoint は今のまま変えません" onUse={onUse} />}
-        </>
-      )}
+        </div>
+      </div>
     </Sheet>
   );
 }
