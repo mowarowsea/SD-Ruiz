@@ -1,6 +1,6 @@
 import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { type PointerEvent, type ReactNode, type TouchEvent, useEffect, useLayoutEffect, useRef } from "react";
+import { type MouseEvent, type ReactNode, type TouchEvent, useEffect, useLayoutEffect, useRef } from "react";
 import { useLayer } from "../layers";
 
 /**
@@ -124,14 +124,15 @@ export function ImageViewer({
 
   /**
    * 押した時の扱い。**なぞった時は何もしない** (払って送った)。
-   * 左 25% が前へ、右 25% が次へ、真ん中は閉じる。1 枚しかなければどこでも閉じる
+   * 左 25% が前へ、右 25% が次へ、真ん中は閉じる。1 枚しかなければどこでも閉じる。
+   * **pointerup ではなく click で受ける** — 指を離した時点で閉じると、続けて来る click が下の画像に当たって開き直してしまう
    */
   const down = useRef<{ x: number; y: number; t: number; sx: number } | null>(null);
   const zone = (clientX: number) => {
     const fx = clientX / Math.max(1, innerWidth);
     return fx < 0.25 ? -1 : fx > 0.75 ? 1 : 0;
   };
-  const onPointerUp = (e: PointerEvent) => {
+  const onClick = (e: MouseEvent) => {
     const d = down.current;
     down.current = null;
     if (!d) return;
@@ -159,7 +160,7 @@ export function ImageViewer({
         onScroll={onScroll}
         onPointerDown={(e) => (down.current = { x: e.clientX, y: e.clientY, t: Date.now(), sx: stage.current?.scrollLeft ?? 0 })}
         onPointerCancel={() => (down.current = null)}
-        onPointerUp={onPointerUp}
+        onClick={onClick}
         onPointerMove={(e) => {
           // PC ではマウスの位置で、押すと何が起きるかをカーソルで示す
           if (e.pointerType !== "mouse") return;
