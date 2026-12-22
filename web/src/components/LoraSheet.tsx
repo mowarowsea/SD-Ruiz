@@ -1,10 +1,9 @@
-import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useEffect, useMemo, useState } from "react";
 import { baseLabel, forgetLora, type Lora, loadLoras, type Prefs, reloadLoras } from "../api";
+import { ModelCard, ModelGrid } from "./ModelCard";
 import { Sheet } from "./Sheet";
 import { usePersistentState } from "../hooks";
-import { BaseBadge, confirmDeleteModel, DeleteMark, DeleteModeButton, FilterChips, RefreshButton, SortButton, type SortBy, sortItems, Star, Thumb } from "./Thumb";
+import { confirmDeleteModel, DeleteModeButton, FilterChips, RefreshButton, SortButton, type SortBy, sortItems } from "./Thumb";
 
 type Filter = "all" | "fav" | "used" | `folder:${string}`;
 
@@ -118,42 +117,27 @@ export function LoraSheet({
       )}
       {deleteError && <p className="mb-3 text-xs break-words text-danger">{deleteError}</p>}
       {!loras && !error && <p className="py-8 text-center text-sm text-muted">読み込み中…</p>}
-      <ul className="space-y-1.5">
-        {shown.map((l) => {
-          const on = used.has(l.name);
-          return (
-            <li key={l.name} className="relative">
-              <button
-                onClick={() => (deleting ? remove(l) : onToggle(l))}
-                className={`flex w-full items-center gap-3 rounded-xl border p-2 pr-[4.5rem] text-left ${deleting ? "border-danger/60 bg-surface" : on ? "border-accent bg-accent/10" : "border-line bg-surface"}`}
-              >
-                <div className="relative flex-none">
-                  <Thumb kind="lora" id={l.name} has={l.preview} className="size-14 rounded-lg" />
-                  {deleting ? (
-                    <DeleteMark className="absolute inset-0 rounded-lg" />
-                  ) : (
-                    on && <span className="absolute inset-0 grid place-items-center rounded-lg bg-accent/60 text-lg text-accent-ink">✓</span>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{l.name}</div>
-                  <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted">
-                    <BaseBadge label={baseLabel(l.base)} className="bg-surface2 text-muted" />
-                    <span className="truncate">{l.folder || "/"}</span>
-                  </div>
-                  {l.trainedWords.length > 0 && <div className="mt-0.5 truncate font-mono text-2xs text-muted/80">{l.trainedWords.join(", ")}</div>}
-                </div>
-              </button>
-              {!deleting && (
-                <button aria-label="推奨と作例" onClick={() => onRecommend(l.name)} className="absolute top-1/2 right-9 grid size-8 -translate-y-1/2 place-items-center text-sm text-muted">
-                  <FontAwesomeIcon icon={faCircleInfo} />
-                </button>
-              )}
-              {!deleting && <Star on={favs.has(l.name)} onClick={() => onFavorite(l.name, !favs.has(l.name))} className="absolute top-1/2 right-1 -translate-y-1/2 text-accent" />}
-            </li>
-          );
-        })}
-      </ul>
+      <ModelGrid>
+        {shown.map((l) => (
+          <ModelCard
+            key={l.name}
+            kind="lora"
+            id={l.name}
+            preview={l.preview}
+            base={baseLabel(l.base)}
+            name={l.name}
+            folder={l.folder || "/"}
+            note={l.trainedWords.join(", ")}
+            selected={used.has(l.name)}
+            check
+            deleting={deleting}
+            favorite={favs.has(l.name)}
+            onClick={() => (deleting ? remove(l) : onToggle(l))}
+            onFavorite={(on) => onFavorite(l.name, on)}
+            onRecommend={() => onRecommend(l.name)}
+          />
+        ))}
+      </ModelGrid>
       {loras && shown.length === 0 && <p className="py-8 text-center text-sm text-muted">{filter === "fav" ? "お気に入りはまだありません" : "見つかりません"}</p>}
     </Sheet>
   );

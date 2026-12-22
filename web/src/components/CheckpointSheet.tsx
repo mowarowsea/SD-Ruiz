@@ -1,14 +1,13 @@
-import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useMemo, useState } from "react";
 import { baseLabel, type Model, modelFolder, modelLabel, type Prefs } from "../api";
+import { ModelCard, ModelGrid } from "./ModelCard";
 import { Sheet } from "./Sheet";
 import { usePersistentState } from "../hooks";
-import { BaseBadge, confirmDeleteModel, DeleteMark, DeleteModeButton, FilterChips, RefreshButton, SortButton, type SortBy, sortItems, Star, Thumb } from "./Thumb";
+import { confirmDeleteModel, DeleteModeButton, FilterChips, RefreshButton, SortButton, type SortBy, sortItems } from "./Thumb";
 
 type Filter = "all" | "fav" | "recent" | `folder:${string}`;
 
-/** Checkpoint 選択。プレビューつきのカードを 2 列で並べる。削除モードではタップで (確認してから) 削除する。(i) でそのモデルの推奨と作例を開く */
+/** Checkpoint 選択。プレビューつきのカードを並べる。削除モードではタップで (確認してから) 削除する。(i) でそのモデルの推奨と作例を開く */
 export function CheckpointSheet({
   open,
   onClose,
@@ -92,39 +91,33 @@ export function CheckpointSheet({
       </div>
       <FilterChips items={chips} value={filter} onChange={setFilter} />
       {error && <p className="mb-3 text-xs break-words text-danger">{error}</p>}
-      <ul className="grid grid-cols-2 gap-2.5">
+      <ModelGrid>
         {shown.map((m) => (
-          <li key={m.title} className="relative">
-            <button
-              onClick={async () => {
-                if (!deleting) {
-                  onSelect(m.title);
-                  close();
-                } else if (await confirmDeleteModel("checkpoint", m.title, setError)) {
-                  setError(null);
-                  onDeleted(m.title);
-                }
-              }}
-              className={`relative block w-full overflow-hidden rounded-2xl border text-left ${deleting ? "border-danger/60" : m.title === value ? "border-accent ring-1 ring-accent" : "border-line"}`}
-            >
-              <Thumb kind="checkpoint" id={m.title} has={m.preview} className="aspect-[3/4] w-full" />
-              {deleting && <DeleteMark className="absolute inset-0" />}
-              <BaseBadge label={baseLabel(m.base)} className="absolute top-2 left-2" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/60 to-transparent pt-6 pr-8 pb-2 pl-2.5">
-                <div className="line-clamp-2 text-xs leading-tight font-semibold break-all text-white">{modelLabel(m.title)}</div>
-                <div className="truncate text-2xs text-white/55">{modelFolder(m.title)}</div>
-              </div>
-            </button>
-            {/* ボタンの入れ子にならないよう、カードの外に重ねる */}
-            {!deleting && <Star on={favs.has(m.title)} onClick={() => onFavorite(m.title, !favs.has(m.title))} className="absolute top-0.5 right-0.5 drop-shadow" />}
-            {!deleting && (
-              <button aria-label="推奨と作例" onClick={() => onRecommend(m.title)} className="absolute right-0.5 bottom-1 grid size-8 place-items-center text-sm text-white/70 drop-shadow">
-                <FontAwesomeIcon icon={faCircleInfo} />
-              </button>
-            )}
-          </li>
+          <ModelCard
+            key={m.title}
+            kind="checkpoint"
+            id={m.title}
+            preview={m.preview}
+            base={baseLabel(m.base)}
+            name={modelLabel(m.title)}
+            folder={modelFolder(m.title)}
+            selected={m.title === value}
+            deleting={deleting}
+            favorite={favs.has(m.title)}
+            onClick={async () => {
+              if (!deleting) {
+                onSelect(m.title);
+                close();
+              } else if (await confirmDeleteModel("checkpoint", m.title, setError)) {
+                setError(null);
+                onDeleted(m.title);
+              }
+            }}
+            onFavorite={(on) => onFavorite(m.title, on)}
+            onRecommend={() => onRecommend(m.title)}
+          />
         ))}
-      </ul>
+      </ModelGrid>
       {shown.length === 0 && <p className="py-8 text-center text-sm text-muted">{filter === "fav" ? "お気に入りはまだありません" : "見つかりません"}</p>}
     </Sheet>
   );

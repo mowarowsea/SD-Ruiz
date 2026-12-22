@@ -1,27 +1,18 @@
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
+import { useLayer } from "../layers";
 
-/** 開いているシートの数。重ねて開いたシートを 1 枚閉じても、下のシートがある間は背景をスクロールさせない */
-let openSheets = 0;
-
-/** 下からせり上がるシート。背景タップか Esc で閉じる。wide なら幅の広い画面で本文と同じ幅まで広げる */
-export function Sheet({ open, onClose, title, aside, wide = false, children }: { open: boolean; onClose: () => void; title: string; aside?: ReactNode; wide?: boolean; children: ReactNode }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    openSheets++;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      if (--openSheets === 0) document.body.style.overflow = "";
-    };
-  }, [open, onClose]);
-
+/**
+ * 下からせり上がるシート。モーダルは全部これを土台にする (幅の広い画面では本文と同じ幅)。
+ * 枠の外のタップ・上のつまみ・「戻る」・Esc のどれでも、いちばん上の 1 枚だけが閉じる。
+ * 重ねるときは下のシートを開いたままにする (閉じたときに、探していた場所へそのまま戻れるように)
+ */
+export function Sheet({ open, onClose, title, aside, children }: { open: boolean; onClose: () => void; title: string; aside?: ReactNode; children: ReactNode }) {
+  useLayer(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-40">
+    <div className="fixed inset-0 z-40 select-text" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/55" onClick={onClose} />
-      <div className={`absolute inset-x-0 bottom-0 top-14 mx-auto flex flex-col rounded-t-3xl border-t border-line bg-bg px-4 pt-2.5 ${wide ? "max-w-(--w-main)" : "max-w-xl"}`}>
+      <div className="absolute inset-x-0 bottom-0 top-14 mx-auto flex max-w-(--w-main) flex-col rounded-t-3xl border-t border-line bg-bg px-4 pt-2.5">
         <button className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" onClick={onClose} aria-label="閉じる" />
         <div className="mb-3 flex items-baseline justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>

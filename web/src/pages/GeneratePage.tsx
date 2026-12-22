@@ -164,10 +164,10 @@ export function GeneratePage({
   };
 
   // PC 向けに Ctrl+Enter (Mac は ⌘+Enter) でも生成する。プロンプト欄 (CodeMirror の Mod-Enter は空行の挿入) より先に取るので capture で聞く。
-  // シートを開いている間はしない (一覧から開いた推奨と作例のシートは sheet を閉じて開くので、browsing も見る)
+  // シートを開いている間はしない
   const onShortcut = useRef<() => void>(() => {});
   onShortcut.current = () => canGenerate && void generate();
-  const sheetOpen = !!sheet || !!browsing;
+  const sheetOpen = !!sheet;
   useEffect(() => {
     if (!active || sheetOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -282,18 +282,30 @@ export function GeneratePage({
           }}
           onRefresh={onReloadCheckpoints}
           onRecommend={(title) => {
-            // いまのモデルでも一覧から開いたものとして開く (閉じたら一覧に戻る)
+            // いまのモデルでも一覧から開いたものとして開く (一覧の上に重ね、閉じたら一覧に戻る)
             setBrowsing({ kind: "checkpoint", id: title });
-            setSheet(null);
           }}
         />
       )}
+      {/* 推奨と作例は一覧の上に重ねて開くので、一覧より後に置く */}
+      <LoraSheet
+        open={sheet === "lora"}
+        onClose={() => setSheet(null)}
+        used={usedLoras}
+        arch={model?.arch ?? null}
+        family={model?.family ?? null}
+        prefs={prefs}
+        onToggle={(l) => toggleLora(l.name)}
+        onFavorite={(id, on) => setFavorite("lora", id, on)}
+        onDeleted={() => void reloadPrefs()}
+        onRecommend={(name) => setBrowsing({ kind: "lora", id: name })}
+      />
       <RecommendSheet open={sheet === "recommend"} onClose={() => setSheet(null)} view={recommend.view} meta={meta} onRefresh={recommend.refresh} onUse={applySample} />
       <RecommendSheet
         open={!!browsing}
         onClose={() => {
           setBrowsing(null);
-          setSheet(usedSample.current ? null : (browsing?.kind ?? null));
+          if (usedSample.current) setSheet(null);
           usedSample.current = false;
         }}
         view={browse.view}
@@ -316,21 +328,6 @@ export function GeneratePage({
         useNote={
           browsing?.kind === "lora" ? "この LoRA がプロンプトに無ければ末尾に足します" : browsing && browsing.id !== form.checkpoint ? "Checkpoint もこのモデルに切り替えます" : undefined
         }
-      />
-      <LoraSheet
-        open={sheet === "lora"}
-        onClose={() => setSheet(null)}
-        used={usedLoras}
-        arch={model?.arch ?? null}
-        family={model?.family ?? null}
-        prefs={prefs}
-        onToggle={(l) => toggleLora(l.name)}
-        onFavorite={(id, on) => setFavorite("lora", id, on)}
-        onDeleted={() => void reloadPrefs()}
-        onRecommend={(name) => {
-          setBrowsing({ kind: "lora", id: name });
-          setSheet(null);
-        }}
       />
     </div>
   );

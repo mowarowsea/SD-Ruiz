@@ -83,17 +83,24 @@ export function SampleTile({ sample, src, r18, by, accent = false, onClick }: { 
   );
 }
 
-/** 1 枚を開いた中身。幅の広い画面では、画像の横に children (プロンプトなど) を並べる */
+/** 画像と、その説明 (プロンプトなど)。幅の広い画面では横に並べる。wideOnly なら、スマホでは画像を出さない */
+export function ImageWithInfo({ src, wideOnly = false, children }: { src: string; wideOnly?: boolean; children: ReactNode }) {
+  return (
+    <div className="sm:grid sm:grid-cols-2 sm:items-start sm:gap-5">
+      <img src={src} alt="" className={`mx-auto max-h-[50vh] rounded-xl object-contain sm:sticky sm:top-0 sm:max-h-[75vh] ${wideOnly ? "hidden sm:block" : ""}`} />
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** 一覧から 1 枚を開いた中身 */
 export function SampleDetail({ src, onBack, children }: { src: string; onBack: () => void; children: ReactNode }) {
   return (
     <>
       <button onClick={onBack} className="mb-3 text-xs text-accent">
         <FontAwesomeIcon icon={faChevronLeft} /> 一覧へ
       </button>
-      <div className="sm:grid sm:grid-cols-2 sm:items-start sm:gap-5">
-        <img src={src} alt="" className="mx-auto max-h-[50vh] rounded-xl object-contain sm:sticky sm:top-0 sm:max-h-[75vh]" />
-        <div className="min-w-0">{children}</div>
-      </div>
+      <ImageWithInfo src={src}>{children}</ImageWithInfo>
     </>
   );
 }

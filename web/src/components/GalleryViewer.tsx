@@ -9,13 +9,15 @@ import { infotextToParams, parseInfotext } from "../infotext";
 import { ImageViewer } from "./ImageViewer";
 import { MenuItem, PopMenu } from "./PopMenu";
 import { PromptEditor } from "./PromptEditor";
+import { ImageWithInfo } from "./Sample";
+import { Sheet } from "./Sheet";
 
 /**
  * ギャラリーの画像詳細。ビューアの操作 (左右で送る・真ん中で閉じる) に、下部の操作バーを重ねる。
  * Grid 表示では grid → その元画像 → 次の grid … の順に送る (items は並べ終わったもの)。
  * grid のタグは元画像にも同じように付け外しされ、削除も元画像ごとゴミ箱フォルダへ移る。
  * タグを付けると grid と元画像が保管庫 (Saved) へ移り、全部外すと出力フォルダへ戻る。
- * 上部には 1 つ前 (古い方) の生成から変えたところを小さく出す (タップで情報パネル)
+ * 上部には 1 つ前 (古い方) の生成から変えたところを小さく出す (タップで情報のシート)
  */
 export function GalleryViewer({
   items,
@@ -52,8 +54,6 @@ export function GalleryViewer({
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const info = file && infos[file.path];
   const tags = file?.tags ?? info?.tags ?? [];
-  // ビューアを閉じ終わってから (履歴を戻してから) 実行したい処理
-  const afterClose = useRef<(() => void) | null>(null);
   const [diffView, setDiffView] = usePersistentState("ruiz.gallery.diff", { overlay: true });
 
   // 比べるのは grid / 単体画像どうし。grid の元画像を見ているときはその grid で比べる
@@ -108,8 +108,8 @@ export function GalleryViewer({
     if (!info) return;
     const params = infotextToParams(parseInfotext(info.geninfo), meta);
     if (!keepSeed) params.seed = -1;
-    afterClose.current = () => onUseSettings(params);
-    history.back();
+    onClose();
+    onUseSettings(params);
   };
 
   const share = async () => {
@@ -154,11 +154,7 @@ export function GalleryViewer({
       placeholders={items.map((f) => api.galleryImageUrl(f, true))}
       index={index}
       onIndex={onIndex}
-      onClose={() => {
-        onClose();
-        afterClose.current?.();
-        afterClose.current = null;
-      }}
+      onClose={onClose}
       loop={false}
       showCounter={false}
       overlay={
@@ -167,7 +163,7 @@ export function GalleryViewer({
             {new Date(file.mtime).toLocaleString("sv-SE")} · {file.saved && "保管庫 · "}
             {file.name}
           </div>
-          {diffView.overlay && changes && !panel && (
+          {diffView.overlay && changes && (
             <button
               onClick={() => setPanel(true)}
               aria-label="前の生成との違い"
@@ -177,8 +173,8 @@ export function GalleryViewer({
             </button>
           )}
 
-          {panel && (
-            <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] mx-auto max-h-[62%] max-w-xl overflow-y-auto rounded-t-2xl select-text border-t border-line bg-bg/95 p-4 backdrop-blur">
+          <Sheet open={panel} onClose={() => setPanel(false)} title="情報">
+            <ImageWithInfo src={api.galleryImageUrl(file, false)} wideOnly>
               {!parsed && <p className="text-sm text-muted">読み込み中…</p>}
               {parsed && (
                 <>
@@ -217,8 +213,8 @@ export function GalleryViewer({
                   </Section>
                 </>
               )}
-            </div>
-          )}
+            </ImageWithInfo>
+          </Sheet>
 
           {menu?.kind === "tags" && (
             <PopMenu anchor={menu.anchor} onClose={() => setMenu(null)}>
@@ -245,7 +241,7 @@ export function GalleryViewer({
             {message && <p className={`mx-auto mb-1 max-w-xl px-4 text-center text-xs break-words ${message.error ? "text-danger" : "text-white/70"}`}>{message.text}</p>}
             <div className="mx-auto flex max-w-xl justify-around text-white/85">
               <BarButton icon={faTags} label="タグ" active={menu?.kind === "tags" || tags.length > 0} onClick={(e) => openMenu("tags", e)} />
-              <BarButton icon={faCircleInfo} label="情報" active={panel} onClick={() => setPanel((v) => !v)} />
+              <BarButton icon={faCircleInfo} label="情報" active={panel} onClick={() => setPanel(true)} />
               <BarButton icon={faClone} label="to t2i" active={menu?.kind === "settings"} onClick={(e) => openMenu("settings", e)} disabled={!info} />
               <BarButton icon={faFileArrowDown} label="保存" onClick={share} />
               <BarButton icon={faTrashCan} label="削除" onClick={remove} />

@@ -1,6 +1,7 @@
 import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type PointerEvent, type ReactNode, type TouchEvent, useEffect, useLayoutEffect, useRef } from "react";
+import { useLayer } from "../layers";
 
 /**
  * 全画面の画像ビューア (Forge に入れていた改造と同じ操作)
@@ -47,8 +48,6 @@ export function ImageViewer({
     if (loop) onIndex((next + count) % count);
     else if (next >= 0 && next < count) onIndex(next);
   };
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
   const stage = useRef<HTMLDivElement>(null);
   // マスごとに何枚目の画像を出すか。ring のときは先頭と末尾が反対側の複製
   const ring = loop && count > 1;
@@ -59,24 +58,12 @@ export function ImageViewer({
     return s ? Math.round(s.scrollLeft / Math.max(1, s.clientWidth)) : index;
   };
 
-  // 開いている間は履歴を 1 つ積んでおき、「戻る」で閉じられるようにする
-  useEffect(() => {
-    history.pushState({ ruizViewer: true }, "");
-    const onPop = () => closeRef.current();
-    addEventListener("popstate", onPop);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      removeEventListener("popstate", onPop);
-      document.body.style.overflow = overflow;
-    };
-  }, []);
-  const close = () => history.back();
+  useLayer(true, onClose);
+  const close = onClose;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-      else if (e.key === "ArrowLeft" && count > 1) step(-1);
+      if (e.key === "ArrowLeft" && count > 1) step(-1);
       else if (e.key === "ArrowRight" && count > 1) step(1);
     };
     addEventListener("keydown", onKey);

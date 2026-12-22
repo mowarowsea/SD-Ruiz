@@ -201,7 +201,7 @@ export function GalleryPage({ active, meta, onUseSettings }: { active: boolean; 
             const left = items.length - 1 - (deleted.sources?.length ?? 0);
             updateFiles((f) => (f.path === deleted.path ? null : f));
             if (top) setTotal((t) => (t === null ? t : t - 1));
-            if (left <= 0) history.back();
+            if (left <= 0) setViewing(null);
             else setViewing((i) => Math.min(i ?? 0, left - 1));
           }}
           customTags={tags}

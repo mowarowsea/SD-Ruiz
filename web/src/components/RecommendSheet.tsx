@@ -53,82 +53,82 @@ export function RecommendSheet({
 
   const link = view?.url && <CivitaiLink url={view.url} />;
 
-  if (selected)
-    return (
-      <Sheet open={open} wide onClose={close} title="作例" aside={link}>
-        <SampleDetail src={sampleImage(selected, "full", entry?.imagesTriedAt ?? 0)} onBack={() => setSelected(null)}>
-          {selected.by && <p className="mt-3 text-2xs text-muted">@{selected.by} さんの投稿 (作者の作例ではありません)</p>}
-          <SampleInfo sample={selected} useNote={useNote} meta={meta} onUse={(patch, skipped) => onUse(patch, skipped) && close()} />
-        </SampleDetail>
-      </Sheet>
-    );
-
   return (
-    <Sheet open={open} wide onClose={close} title="推奨と作例" aside={link}>
-      {(entry?.name || name || canRefresh) && (
-        <div className="mb-3 flex items-center gap-3">
-          <p className="min-w-0 flex-1 truncate text-xs text-muted">
-            {entry?.name ?? name}
-            {entry && <span className="ml-1.5">· {new Date(entry.fetchedAt).toLocaleDateString()} 取得</span>}
-          </p>
-          {canRefresh && (
-            <button onClick={refresh} disabled={refreshing} className="flex-none rounded-full border border-line px-2.5 py-1 text-2xs text-accent disabled:opacity-40">
-              <FontAwesomeIcon icon={faArrowRotateRight} className={refreshing ? "animate-spin" : ""} /> 再取得
-            </button>
-          )}
-        </div>
-      )}
-      <StatusNote view={view} />
-
-      {rec && (
-        <dl className="divide-y divide-line rounded-2xl border border-line bg-surface text-sm">
-          <Row label="重み">{rec.weight ? formatRange(rec.weight) : null}</Row>
-          <Row label="トリガー" mono>
-            {rec.triggers?.length ? rec.triggers.join(", ") : null}
-          </Row>
-          <Row label="Steps">{formatRange(rec.steps)}</Row>
-          <Row label="CFG">{formatRange(rec.cfg)}</Row>
-          <Row label="Sampler">{rec.samplers.join(" / ") || null}</Row>
-          <Row label="Scheduler">{rec.schedulers.map((s) => schedulerLabel(meta, s)).join(" / ") || null}</Row>
-          <Row label="サイズ">{rec.sizes.map((s) => s.replace("x", "×")).join(" / ") || null}</Row>
-          <Row label="Clip skip">{rec.clipSkip}</Row>
-          <Row label="Hires fix">{rec.hires}</Row>
-          <Row label="クオリティ" mono>
-            {rec.quality}
-          </Row>
-          <Row label="ネガティブ" mono>
-            {rec.negative}
-          </Row>
-          {rec.notes.length > 0 && (
-            <Row label="注意">
-              <ul className="list-disc space-y-0.5 pl-4">
-                {rec.notes.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ul>
-            </Row>
-          )}
-        </dl>
-      )}
-      {rec && (rec.quality || rec.negative) && <p className="mt-2 px-1 text-2xs text-muted">プロンプト欄で /quality・/negative と打つと補完に出ます</p>}
-
-      {samples.length > 0 && (
-        <>
-          <div className="mt-5 mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-semibold">
-              作例 ({samples.length})
-              {samples.some((s) => s.by) && <span className="ml-1.5 text-2xs font-normal text-muted">@ はほかの人の投稿</span>}
-            </h3>
-            {samples.some((s) => isR18(s.nsfwLevel)) && <R18Button value={r18} onChange={setR18} />}
+    <>
+      <Sheet open={open} onClose={close} title="推奨と作例" aside={link}>
+        {(entry?.name || name || canRefresh) && (
+          <div className="mb-3 flex items-center gap-3">
+            <p className="min-w-0 flex-1 truncate text-xs text-muted">
+              {entry?.name ?? name}
+              {entry && <span className="ml-1.5">· {new Date(entry.fetchedAt).toLocaleDateString()} 取得</span>}
+            </p>
+            {canRefresh && (
+              <button onClick={refresh} disabled={refreshing} className="flex-none rounded-full border border-line px-2.5 py-1 text-2xs text-accent disabled:opacity-40">
+                <FontAwesomeIcon icon={faArrowRotateRight} className={refreshing ? "animate-spin" : ""} /> 再取得
+              </button>
+            )}
           </div>
-          <SampleGrid>
-            {samples.map((s) => (
-              <SampleTile key={s.url} sample={s} src={sampleImage(s, "thumb", entry?.imagesTriedAt)} r18={r18} by={s.by} accent={s.pinned} onClick={() => setSelected(s)} />
-            ))}
-          </SampleGrid>
-        </>
+        )}
+        <StatusNote view={view} />
+
+        {rec && (
+          <dl className="divide-y divide-line rounded-2xl border border-line bg-surface text-sm">
+            <Row label="重み">{rec.weight ? formatRange(rec.weight) : null}</Row>
+            <Row label="トリガー" mono>
+              {rec.triggers?.length ? rec.triggers.join(", ") : null}
+            </Row>
+            <Row label="Steps">{formatRange(rec.steps)}</Row>
+            <Row label="CFG">{formatRange(rec.cfg)}</Row>
+            <Row label="Sampler">{rec.samplers.join(" / ") || null}</Row>
+            <Row label="Scheduler">{rec.schedulers.map((s) => schedulerLabel(meta, s)).join(" / ") || null}</Row>
+            <Row label="サイズ">{rec.sizes.map((s) => s.replace("x", "×")).join(" / ") || null}</Row>
+            <Row label="Clip skip">{rec.clipSkip}</Row>
+            <Row label="Hires fix">{rec.hires}</Row>
+            <Row label="クオリティ" mono>
+              {rec.quality}
+            </Row>
+            <Row label="ネガティブ" mono>
+              {rec.negative}
+            </Row>
+            {rec.notes.length > 0 && (
+              <Row label="注意">
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {rec.notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              </Row>
+            )}
+          </dl>
+        )}
+        {rec && (rec.quality || rec.negative) && <p className="mt-2 px-1 text-2xs text-muted">プロンプト欄で /quality・/negative と打つと補完に出ます</p>}
+
+        {samples.length > 0 && (
+          <>
+            <div className="mt-5 mb-2 flex items-center justify-between">
+              <h3 className="text-sm font-semibold">
+                作例 ({samples.length})
+                {samples.some((s) => s.by) && <span className="ml-1.5 text-2xs font-normal text-muted">@ はほかの人の投稿</span>}
+              </h3>
+              {samples.some((s) => isR18(s.nsfwLevel)) && <R18Button value={r18} onChange={setR18} />}
+            </div>
+            <SampleGrid>
+              {samples.map((s) => (
+                <SampleTile key={s.url} sample={s} src={sampleImage(s, "thumb", entry?.imagesTriedAt)} r18={r18} by={s.by} accent={s.pinned} onClick={() => setSelected(s)} />
+              ))}
+            </SampleGrid>
+          </>
+        )}
+      </Sheet>
+      {selected && (
+        <Sheet open={open} onClose={() => setSelected(null)} title="作例" aside={link}>
+          <SampleDetail src={sampleImage(selected, "full", entry?.imagesTriedAt ?? 0)} onBack={() => setSelected(null)}>
+            {selected.by && <p className="mt-3 text-2xs text-muted">@{selected.by} さんの投稿 (作者の作例ではありません)</p>}
+            <SampleInfo sample={selected} useNote={useNote} meta={meta} onUse={(patch, skipped) => onUse(patch, skipped) && close()} />
+          </SampleDetail>
+        </Sheet>
       )}
-    </Sheet>
+    </>
   );
 }
 

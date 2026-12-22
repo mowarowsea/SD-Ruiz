@@ -67,6 +67,7 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 - `prompt/parse.ts` が構文の唯一の解析器 (強調・括弧・LoRA・Dynamic Prompts・コメント)。ハイライト (`highlight.ts`)・折りたたみ (`structure.ts`)・トークン数 (`tokens.ts`)・差分 (`../infodiff.ts`) は全部これの結果を使う。構文を足すならまずここ
 - `prompt/find.ts` 検索置換 (タグ単位)、`prompt/lora.ts` `<lora:>` の読み書き、`prompt/complete.ts` 補完
 - `infotext.ts` PNG の生成情報の読み取りと生成画面への反映、`infodiff.ts` 前の生成との違い、`recommend.ts` 作例の設定の変換、`civitai.ts` 投稿の LoRA と手元の LoRA の突き合わせ、`api.ts` BFF の型と呼び出し
+- `layers.ts` 重ねて開くもの (シート・画像ビューア) の「戻る」と Esc。履歴に触るのはここだけで、モーダルは必ず `components/Sheet.tsx` を土台にする
 - `pages/` `components/` は React。`hooks.ts` にスマホのキーボード判定など
 
 ## Forge は黙って捨てる (事前確認が要る理由)

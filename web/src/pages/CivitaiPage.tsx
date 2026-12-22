@@ -139,27 +139,8 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
   }, [active]);
   const ownedModels = useMemo(() => new Set([...(owned?.checkpoints ?? []), ...(owned?.loras ?? [])].map((m) => m.modelId)), [owned]);
 
-  // 開いているモデルと投稿。スマホの「戻る」で 1 段ずつ閉じられるよう、履歴に深さを積む
   const [model, setModel] = useState<CivitaiModel | null>(null);
   const [post, setPost] = useState<CivitaiPost | null>(null);
-  useEffect(() => {
-    const onPop = (e: PopStateEvent) => {
-      const depth = Number((e.state as { civitai?: number } | null)?.civitai) || 0;
-      if (depth < 2) setPost(null);
-      if (depth < 1) setModel(null);
-    };
-    addEventListener("popstate", onPop);
-    return () => removeEventListener("popstate", onPop);
-  }, []);
-  const openModel = (m: CivitaiModel) => {
-    history.pushState({ civitai: 1 }, "");
-    setModel(m);
-  };
-  const openPost = (p: CivitaiPost) => {
-    history.pushState({ civitai: 2 }, "");
-    setPost(p);
-  };
-  const back = useCallback(() => history.back(), []);
 
   // 画面を切り替えても一覧の位置に戻る
   const scroll = useRef(0);
@@ -224,7 +205,7 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
         {list.items.map((m) => {
           const cover = r18 ? m.cover : (m.safeCover ?? m.cover);
           return (
-            <button key={m.id} onClick={() => openModel(m)} className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface2 text-left">
+            <button key={m.id} onClick={() => setModel(m)} className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface2 text-left">
               {cover && <BlurImg src={civitaiImage(cover.url, 450)} nsfwLevel={cover.nsfwLevel} r18={r18} />}
               <span className="absolute inset-x-1.5 top-1.5 flex items-start justify-between">
                 <BaseBadge label={baseLabel(m.versions[0].base)} />
@@ -248,17 +229,17 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
       {!list.loading && !list.error && !list.items.length && <p className="pt-10 text-center text-sm text-muted">モデルが見つかりません</p>}
       {active && <More next={list.next} loading={list.loading} error={list.error} onMore={list.more} />}
 
-      {model && <ModelSheet model={model} owned={owned} r18={r18} onClose={() => !post && back()} onOpen={openPost} />}
+      {model && <ModelSheet model={model} owned={owned} r18={r18} onClose={() => setModel(null)} onOpen={setPost} />}
       {post && (
         <PostSheet
           post={post}
           owned={owned}
           meta={meta}
-          onClose={back}
+          onClose={() => setPost(null)}
           onUse={(patch, skipped) => {
             if (!onUse(patch, skipped)) return;
-            // 生成画面へ移る。開いていた分の履歴も戻す (残すと「戻る」が空振りする)
-            history.go(-2);
+            setPost(null);
+            setModel(null);
           }}
         />
       )}
@@ -281,7 +262,7 @@ function ModelSheet({ model, owned, r18, onClose, onOpen }: { model: CivitaiMode
   const auto = shown.length * 4 >= list.items.length;
 
   return (
-    <Sheet open wide onClose={onClose} title="投稿された画像" aside={<CivitaiLink url={url} />}>
+    <Sheet open onClose={onClose} title="投稿された画像" aside={<CivitaiLink url={url} />}>
       <p className="text-sm font-semibold break-words">{model.name}</p>
       <p className="mt-0.5 text-2xs text-muted">{[model.creator && `@${model.creator}`, model.type, version.base].filter(Boolean).join(" · ")}</p>
       <div className="mt-3 flex items-center gap-2">
@@ -342,7 +323,7 @@ function PostSheet({ post, owned, meta, onClose, onUse }: { post: CivitaiPost; o
   const hasLora = !post.noInfo && (post.loraVersions.length > 0 || /<lora:/i.test(post.prompt));
 
   return (
-    <Sheet open wide onClose={onClose} title="投稿" aside={post.by && `@${post.by}`}>
+    <Sheet open onClose={onClose} title="投稿" aside={post.by && `@${post.by}`}>
       <SampleDetail src={civitaiImage(post.url, 1024)} onBack={onClose}>
         {post.extras.length > 0 && <p className="mt-3 text-2xs text-muted">{post.extras.join(" と ")} で仕上げた画像です (同じ設定でも、ここまでの絵にはなりません)</p>}
         {hasLora && !known && <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">{owned ? "Forge が止まっているので、LoRA を持っているか確かめられません。プロンプトは投稿のままです" : "持っている LoRA を確かめています…"}</p>}
