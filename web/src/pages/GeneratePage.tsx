@@ -26,6 +26,7 @@ export function GeneratePage({
   prefsState,
   typing,
   active,
+  notice,
   onCheckpointDeleted,
   onReloadCheckpoints,
 }: {
@@ -39,6 +40,8 @@ export function GeneratePage({
   typing: boolean;
   /** 生成画面を開いているか (隠れているときは Ctrl+Enter で生成しない) */
   active: boolean;
+  /** ほかの画面から設定を入れたときの一言 (入れるたびに新しいオブジェクト) */
+  notice: { text: string } | null;
   onCheckpointDeleted: (title: string) => void;
   /** Forge に Checkpoint を読み直してもらい、一覧を取り直す */
   onReloadCheckpoints: () => Promise<void>;
@@ -58,6 +61,9 @@ export function GeneratePage({
 
   // モデルを切り替えたら、そのモデルで最後に使ったパラメータに戻す。まだ使ったことが無ければベースモデルの既定にする
   const [restored, setRestored] = useState<string | null>(null);
+  useEffect(() => {
+    if (notice) setRestored(notice.text);
+  }, [notice]);
   const selectCheckpoint = (checkpoint: string) => {
     const mine = prefs?.modelParams[checkpoint];
     const family = meta?.models.find((m) => m.title === checkpoint)?.family ?? null;

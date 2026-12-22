@@ -7,6 +7,7 @@ import { faCheck, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type Ref, useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState } from "react";
 import { isUsed, promptCompletion, translateSelection, translationColumn } from "../prompt/complete";
+import { copyText } from "../clipboard";
 import { promptHighlight } from "../prompt/highlight";
 import { foldAll, promptStructure } from "../prompt/structure";
 import { showWhitespace, useWhitespaceVisible } from "../prompt/whitespace";
@@ -237,26 +238,4 @@ function foundHighlight(query: string) {
     },
     { decorations: (v) => v.decorations },
   );
-}
-
-/** Clipboard API は https (か localhost) でしか使えないので、LAN の http では textarea を選択してコピーする */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    /* 下のやり方で */
-  }
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.setAttribute("readonly", "");
-  ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
-  document.body.appendChild(ta);
-  ta.select();
-  ta.setSelectionRange(0, text.length);
-  const ok = document.execCommand("copy");
-  ta.remove();
-  return ok;
 }

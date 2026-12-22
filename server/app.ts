@@ -10,6 +10,7 @@ import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyServerOptions } from "fastify";
 import sharp from "sharp";
 import { archOf, builtinBaseSettings, familyOf } from "./base.js";
+import { CivitaiBrowser, CivitaiUnavailable } from "./civitai.js";
 import type { Config } from "./config.js";
 import { TagDictionary } from "./dictionary.js";
 import { analyze, currentWarnings, exitedSinceLastStart, windowsInfo } from "./forge-doctor.js";
@@ -30,7 +31,8 @@ export interface AppDeps {
   forge: ForgeClient;
   jobs: JobManager;
   prefs: PrefsStore;
-  recommend: Pick<RecommendStore, "ensure" | "view" | "refresh">;
+  recommend: Pick<RecommendStore, "ensure" | "view" | "refresh" | "idsOf">;
+  civitai: CivitaiBrowser;
   gallery: Gallery;
   tags: TagDictionary;
   wildcards: Wildcards;
@@ -54,6 +56,7 @@ export function defaultDeps(cfg: Config): AppDeps {
     jobs: new JobManager(forge, cfg.dmd2Lora),
     prefs: new PrefsStore(),
     recommend: new RecommendStore({ apiKey: cfg.groqApiKey, model: cfg.groqModel }, cfg.pinnedCivitaiUsers),
+    civitai: new CivitaiBrowser(),
     gallery,
     tags: new TagDictionary(cfg.forgeDir && join(cfg.forgeDir, "extensions/a1111-sd-webui-tagcomplete/tags"), cfg.tagFile, cfg.translationFiles),
     wildcards: new Wildcards(cfg.forgeDir && join(cfg.forgeDir, "extensions/sd-dynamic-prompts/wildcards"), () => gallery.trashDir()),
@@ -68,7 +71,7 @@ export interface AppOptions {
 }
 
 export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {}) {
-  const { forge, jobs, prefs, recommend, gallery, tags, wildcards, launcher } = deps;
+  const { forge, jobs, prefs, recommend, civitai, gallery, tags, wildcards, launcher } = deps;
   const server = Fastify({ logger: opts.logger ?? { level: "info" }, bodyLimit: 1024 * 1024 });
 
   // Tailscale 越しのスマホ向けに JS やタグ候補を圧縮して返す (画像は対象外)
@@ -76,6 +79,7 @@ export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {
 
   server.setErrorHandler((err, _req, reply) => {
     if (err instanceof ForgeError) return reply.code(502).send({ error: err.message });
+    if (err instanceof CivitaiUnavailable) return reply.code(502).send({ error: err.message });
     if (err instanceof JobBusyError) return reply.code(409).send({ error: err.message });
     if (err instanceof TrashError) return reply.code(err.statusCode).send({ error: err.message });
     // バリデーションエラーや不正な JSON など、Fastify が 4xx と判定したもの
@@ -136,6 +140,7 @@ export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {
   // Checkpoint / LoRA の実ファイルの場所 (サムネイルを引くのに使う)。一覧を取るたびに更新する
   const checkpointPaths = new Map<string, string>();
   const loraPaths = new Map<string, string>();
+  let loraAliases = new Map<string, string>();
   const sidecars = new SidecarCache();
 
   async function fetchModels() {
@@ -223,6 +228,43 @@ export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {
     const file = sampleImagePath(req.query.f ?? "", req.query.size === "thumb" ? "thumb" : "full");
     if (!file || !existsSync(file)) return reply.code(404).send({ error: "not found" });
     return reply.type("image/webp").header("cache-control", "private, max-age=3600").send(await readFile(file));
+  });
+
+  // ---- Civitai ブラウザ ----
+
+  server.get<{ Querystring: { q?: string; type?: string; base?: string; sort?: string; period?: string; cursor?: string } }>("/api/civitai/models", async (req) => civitai.models(req.query));
+
+  server.get<{ Querystring: { version: number; sort?: string; cursor?: string } }>(
+    "/api/civitai/posts",
+    { schema: { querystring: { type: "object", required: ["version"], properties: { version: { type: "integer", minimum: 1 }, sort: { type: "string" }, cursor: { type: "string" } } } } },
+    async (req) => civitai.posts(req.query.version, req.query.sort, req.query.cursor),
+  );
+
+  // 投稿の LoRA がどのモデルか (投稿者のファイル名からは分からないので、ハッシュかバージョンの ID で引く)
+  server.get<{ Querystring: { hash?: string; version?: number } }>(
+    "/api/civitai/find",
+    { schema: { querystring: { type: "object", properties: { hash: { type: "string", pattern: "^[0-9a-fA-F]{8,64}$" }, version: { type: "integer", minimum: 1 } } } } },
+    async (req, reply) => {
+      const { hash, version } = req.query;
+      if (!hash && !version) return reply.code(400).send({ error: "hash か version が要ります" });
+      return { found: await civitai.find(hash ? { hash } : { versionId: version! }) };
+    },
+  );
+
+  // 手元にあるモデル。Forge が止まっていて一度も一覧を読めていなければ known: false (持っていないのと区別する)
+  server.get("/api/civitai/owned", async () => {
+    const [checkpoints, loras] = await Promise.all([
+      fetchModels().then(
+        () => true,
+        () => checkpointPaths.size > 0,
+      ),
+      fetchLoras().then(
+        (ls) => (loraAliases = new Map(ls.map((l) => [l.name, l.alias]))),
+        () => loraPaths.size > 0,
+      ),
+    ]);
+    const list = (paths: Map<string, string>) => [...paths].map(([id, file]) => ({ id, ...(recommend.idsOf({ file, civitai: sidecars.get(file).civitai }) ?? { modelId: null, versionId: null }) }));
+    return { known: !!checkpoints && !!loras, checkpoints: list(checkpointPaths), loras: list(loraPaths).map((l) => ({ ...l, alias: loraAliases.get(l.id) ?? l.id })) };
   });
 
   // プロンプト補完: タグは件数が多いのでサーバー側で検索する

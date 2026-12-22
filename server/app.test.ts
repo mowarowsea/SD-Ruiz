@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { LightMyRequestResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type AppDeps, createApp } from "./app.js";
+import { CivitaiBrowser } from "./civitai.js";
 import { loadConfig } from "./config.js";
 import { TagDictionary } from "./dictionary.js";
 import { ForgeClient, type Txt2ImgRequest } from "./forge.js";
@@ -32,7 +33,7 @@ let forge: ReturnType<typeof fakeForge>;
 let app: Awaited<ReturnType<typeof createApp>>;
 let deps: AppDeps;
 let models: string;
-let recommend: { [K in "ensure" | "view" | "refresh"]: ReturnType<typeof vi.fn<RecommendStore[K]>> };
+let recommend: { [K in "ensure" | "view" | "refresh" | "idsOf"]: ReturnType<typeof vi.fn<RecommendStore[K]>> };
 let gallery: { [K in "trashDir" | "trashRoots" | "savedDir" | "restoredFromTrash" | "countTaggedUsing" | "list"]: ReturnType<typeof vi.fn<Gallery[K]>> };
 
 beforeEach(async () => {
@@ -63,7 +64,7 @@ beforeEach(async () => {
 
   const cfg = loadConfig(join(tmp.dir, "nope.json"), {});
   const client = new ForgeClient("http://forge.test");
-  recommend = { ensure: vi.fn(), view: vi.fn(() => ({ status: "none", url: null, entry: null, error: null })), refresh: vi.fn() };
+  recommend = { ensure: vi.fn(), view: vi.fn(() => ({ status: "none", url: null, entry: null, error: null })), refresh: vi.fn(), idsOf: vi.fn((ref) => ref.civitai) };
   gallery = {
     trashDir: vi.fn(async () => join(tmp.dir, "Trash")),
     trashRoots: vi.fn(async () => []),
@@ -83,6 +84,7 @@ beforeEach(async () => {
     jobs: new JobManager(client, cfg.dmd2Lora, join(tmp.dir, "last")),
     prefs: new PrefsStore(join(tmp.dir, "prefs.json")),
     recommend,
+    civitai: new CivitaiBrowser(),
     gallery: gallery as unknown as Gallery,
     tags: new TagDictionary(tagsDir, "danbooru.csv", [], join(tmp.dir, "translations.csv")),
     wildcards: new Wildcards(wildcardsDir, () => gallery.trashDir()),
@@ -434,5 +436,31 @@ describe("ギャラリー (ルートからの受け渡し)", () => {
     expect(gallery.list).toHaveBeenLastCalledWith({ kind: "grid", offset: 90, limit: 90, tag: 3, q: "cat" });
     await get("/api/gallery?kind=image&tag=none");
     expect(gallery.list).toHaveBeenLastCalledWith({ kind: "image", offset: 0, limit: 90, tag: "none", q: undefined });
+  });
+});
+
+describe("Civitai ブラウザ", () => {
+  it("GET /api/civitai/owned は手元のモデルと Civitai の ID を返す", async () => {
+    const r = (await get("/api/civitai/owned")).json();
+    expect(r.known).toBe(true);
+    expect(r.checkpoints).toContainEqual({ id: "illu.safetensors [aaaa1111]", modelId: 1, versionId: 2 });
+    expect(r.loras).toEqual([{ id: "ink", alias: "ink-alias", modelId: null, versionId: null }]);
+  });
+
+  it("Forge が止まっていて一覧が分からなければ known: false", async () => {
+    forge.state.down = true;
+    expect((await get("/api/civitai/owned")).json()).toEqual({ known: false, checkpoints: [], loras: [] });
+  });
+
+  it("Civitai が落ちていたら 502 で日本語の理由を返す", async () => {
+    forge.state.extra["/api/v1/models"] = () => new Response("x", { status: 503 });
+    const r = await get("/api/civitai/models");
+    expect(r.statusCode).toBe(502);
+    expect(r.json().error).toContain("503");
+  });
+
+  it("投稿はバージョンの指定が要る", async () => {
+    expect((await get("/api/civitai/posts")).statusCode).toBe(400);
+    expect((await get("/api/civitai/find")).statusCode).toBe(400);
   });
 });

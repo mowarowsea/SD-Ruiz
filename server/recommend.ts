@@ -6,6 +6,7 @@ import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, ren
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { civitai, CivitaiError, num, type Sample, toSample } from "./civitai.js";
 
 export interface Range {
   min: number | null;
@@ -35,31 +36,6 @@ export interface Recommendation {
   weight?: Range | null;
   /** LoRA のトリガーワード (使い分けがあれば説明つき) */
   triggers?: string[];
-}
-
-/** 作例。作者のもの (生成情報の無いものも) と、足りなければほかの人の投稿 (生成情報のあるものだけ) */
-export interface Sample {
-  url: string;
-  width: number;
-  height: number;
-  /** 0〜: 1 PG, 2 PG-13, 4 R, 8 X, 16 XXX */
-  nsfwLevel: number;
-  prompt: string;
-  negative: string;
-  steps: number | null;
-  cfg: number | null;
-  sampler: string | null;
-  scheduler: string | null;
-  seed: number | null;
-  clipSkip: number | null;
-  /** 手元に保存した画像 ("{versionId}/{取った日時}/{n}"。前の作りでは "{versionId}/{n}"。保存できていなければ無い) */
-  file?: string;
-  /** 生成情報が無い (見るだけ) */
-  noInfo?: true;
-  /** ほかの人の投稿なら投稿者 (作者の作例には無い) */
-  by?: string;
-  /** 必ず取る投稿者 (pinnedCivitaiUsers) の投稿 */
-  pinned?: true;
 }
 
 export interface Entry {
@@ -147,21 +123,6 @@ export function htmlToText(html: string) {
     .trim();
 }
 
-class CivitaiError extends Error {
-  constructor(
-    readonly status: number,
-    url: string,
-  ) {
-    super(`Civitai ${status}: ${url}`);
-  }
-}
-
-async function civitai(url: string) {
-  const res = await fetch(url, { headers: ua, signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new CivitaiError(res.status, url);
-  return (await res.json()) as Record<string, any>;
-}
-
 function sha256File(file: string) {
   return new Promise<string>((resolve, reject) => {
     const h = createHash("sha256");
@@ -170,36 +131,6 @@ function sha256File(file: string) {
       .on("end", () => resolve(h.digest("hex").toUpperCase()))
       .on("error", reject);
   });
-}
-
-const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
-
-/** /api/v1/images の nsfwLevel は文字 (None / Soft / Mature / X) */
-const nsfwLevels: Record<string, number> = { None: 1, Soft: 2, Mature: 4, X: 8 };
-
-/** 生成情報が無ければ noInfo にする (見るだけ)。画像でないもの (動画) は null */
-function toSample(img: Record<string, any>): Sample | null {
-  if (img.type !== "image") return null;
-  const base = {
-    url: String(img.url),
-    width: Number(img.width) || 0,
-    height: Number(img.height) || 0,
-    nsfwLevel: typeof img.nsfwLevel === "string" ? (nsfwLevels[img.nsfwLevel] ?? 0) : Number(img.nsfwLevel) || 0,
-  };
-  const m = img.meta as Record<string, unknown> | null;
-  if (!m || typeof m.prompt !== "string" || m.prompt.length < 10)
-    return { ...base, prompt: "", negative: "", steps: null, cfg: null, sampler: null, scheduler: null, seed: null, clipSkip: null, noInfo: true };
-  return {
-    ...base,
-    prompt: m.prompt,
-    negative: typeof m.negativePrompt === "string" ? m.negativePrompt : "",
-    steps: num(m.steps),
-    cfg: num(m.cfgScale),
-    sampler: typeof m.sampler === "string" ? m.sampler : null,
-    scheduler: typeof m["Schedule type"] === "string" ? (m["Schedule type"] as string) : null,
-    seed: num(m.seed),
-    clipSkip: num(m.clipSkip),
-  };
 }
 
 /** 作例の集め方。版を上げるか必ず取る投稿者を変えると、取ってあるモデルの作例を集め直す (推奨はそのまま) */
@@ -513,7 +444,8 @@ export class RecommendStore {
     return { status, url, entry, error: lookupError };
   }
 
-  private idsOf(ref: ModelRef): CivitaiIds | null {
+  /** 付随ファイルかハッシュから分かっている Civitai の ID (ここでは調べにいかない) */
+  idsOf(ref: ModelRef): CivitaiIds | null {
     if (ref.civitai) return ref.civitai;
     const h = this.hashes[ref.file];
     return h && this.hashFresh(ref.file, h) ? h.ids : null;

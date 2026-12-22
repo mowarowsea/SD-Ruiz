@@ -158,6 +158,51 @@ export interface Sample {
   pinned?: true;
 }
 
+/** Civitai に投稿された画像 (server/civitai.ts の Post) */
+export interface CivitaiPost extends Sample {
+  id: number;
+  /** プロンプトの <lora:名前> → ファイルのハッシュ */
+  loraHashes: Record<string, string>;
+  /** Civitai の上で生成したときの LoRA (プロンプトには書かれていない) */
+  loraVersions: { versionId: number; weight: number }[];
+  /** "Hires fix" / "ADetailer" */
+  extras: string[];
+}
+
+export interface CivitaiModel {
+  id: number;
+  name: string;
+  type: string;
+  creator: string | null;
+  downloads: number;
+  likes: number;
+  cover: { url: string; nsfwLevel: number } | null;
+  /** R18 でない表紙 */
+  safeCover: { url: string; nsfwLevel: number } | null;
+  /** 1 つ以上ある */
+  versions: { id: number; name: string; base: string | null; trainedWords: string[] }[];
+}
+
+export interface CivitaiFound {
+  modelId: number;
+  versionId: number;
+  name: string;
+}
+
+interface OwnedModel {
+  id: string;
+  /** Civitai の ID (分からなければ null) */
+  modelId: number | null;
+  versionId: number | null;
+}
+
+export interface OwnedModels {
+  /** false なら Forge の一覧を読めていない (持っていないとは限らない) */
+  known: boolean;
+  checkpoints: OwnedModel[];
+  loras: (OwnedModel & { alias: string })[];
+}
+
 export type ModelKind = "checkpoint" | "lora";
 
 export interface RecommendView {
@@ -348,6 +393,19 @@ export const api = {
   /** LoRA は開いたときに取りにいく */
   recommend: (id: string, kind: ModelKind = "checkpoint") => request<RecommendView>(`/api/recommend?kind=${kind}&id=${encodeURIComponent(id)}`),
   refreshRecommend: (id: string, kind: ModelKind = "checkpoint") => post<RecommendView>("/api/recommend/refresh", { id, kind }),
+  civitaiModels: (o: { q: string; type: string; base: string; sort: string; period: string; cursor?: string }) => {
+    const p = new URLSearchParams({ q: o.q, type: o.type, base: o.base, sort: o.sort, period: o.period });
+    if (o.cursor) p.set("cursor", o.cursor);
+    return request<{ items: CivitaiModel[]; next: string | null }>(`/api/civitai/models?${p}`);
+  },
+  civitaiPosts: (version: number, sort: string, cursor?: string) => {
+    const p = new URLSearchParams({ version: String(version), sort });
+    if (cursor) p.set("cursor", cursor);
+    return request<{ items: CivitaiPost[]; next: string | null }>(`/api/civitai/posts?${p}`);
+  },
+  /** ハッシュかバージョンの ID から、どのモデルかを調べる */
+  civitaiFind: (by: { hash: string } | { version: number }) => request<{ found: CivitaiFound | null }>(`/api/civitai/find?${"hash" in by ? `hash=${encodeURIComponent(by.hash)}` : `version=${by.version}`}`).then((r) => r.found),
+  civitaiOwned: () => request<OwnedModels>("/api/civitai/owned"),
   /** 付随ファイルごとゴミ箱フォルダの models/ へ移す */
   deleteModel: (kind: "checkpoint" | "lora", id: string) => post<{ files: number }>("/api/models/delete", { kind, id }),
   /** タグの付いた画像のうち、そのモデルで生成された枚数 */
@@ -456,9 +514,9 @@ export function formatRange(r: Range | null) {
   return r.best !== null && span !== String(r.best) ? `${span} (おすすめ ${r.best})` : span;
 }
 
-/** Civitai の画像を幅を指定して読む (original=true のままだと数 MB ある) */
+/** Civitai の画像を幅を指定して WebP で読む (original=true のままだと数 MB ある。動画は 1 コマ目の静止画になる) */
 export function civitaiImage(url: string, width: number) {
-  return url.replace(/\/(original=true|width=\d+)\//, `/width=${width}/`);
+  return url.replace(/\/(original=true|width=\d+)\//, `/anim=false,width=${width},optimized=true/`);
 }
 
 /** 作例の画像。BFF に保存してあればそれを、無ければ Civitai から (v は取り直したときにキャッシュを外す用) */

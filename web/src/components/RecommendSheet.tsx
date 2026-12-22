@@ -197,7 +197,7 @@ function SampleDetail({ sample, v, useNote, meta, onBack, onUse }: { sample: Sam
 }
 
 /** 作例の生成情報と、生成画面に入れるボタン */
-function SampleInfo({ sample, useNote, meta, onUse }: { sample: Sample; useNote?: string; meta: Meta | null; onUse: (patch: Partial<GenerateParams>, skipped: string[]) => void }) {
+export function SampleInfo({ sample, useNote, meta, onUse }: { sample: Sample; useNote?: string; meta: Meta | null; onUse: (patch: Partial<GenerateParams>, skipped: string[]) => void }) {
   const params = [
     sample.width && `${sample.width}×${sample.height}`,
     sample.steps !== null && `${sample.steps}st`,

@@ -54,6 +54,7 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 | `base.ts` | ベースモデル名の正規化 (`familyOf`) と中身の構造 (`archOf`)、組み込みの既定 | なし |
 | `prefs.ts` | お気に入り・最近・モデルごと / ベースモデルごとの設定 (`data/prefs.json`) | ファイル |
 | `recommend.ts` | Civitai の説明文と作例 → Groq で推奨設定の JSON に。`data/recommended.json` と作例画像 | Civitai、Groq、ファイル (SHA256 で数 GB 読むことがある) |
+| `civitai.ts` | Civitai の呼び出しと生成情報の読み取り (`recommend.ts` と共通)、Civitai ブラウザのモデル検索・投稿一覧 (答えは 5 分メモリに覚えるだけ) | Civitai |
 | `dictionary.ts` | タグ補完・和訳・逆引き (tagcomplete の CSV)。直した訳は `data/translations.csv` | ファイル |
 | `wildcards.ts` | Dynamic Prompts の wildcards/ の編集 | ファイル |
 | `launcher.ts` | LocalLauncher に Forge の起動 / 再起動 / ログを頼む | LocalLauncher |
@@ -65,7 +66,7 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 
 - `prompt/parse.ts` が構文の唯一の解析器 (強調・括弧・LoRA・Dynamic Prompts・コメント)。ハイライト (`highlight.ts`)・折りたたみ (`structure.ts`)・トークン数 (`tokens.ts`)・差分 (`../infodiff.ts`) は全部これの結果を使う。構文を足すならまずここ
 - `prompt/find.ts` 検索置換 (タグ単位)、`prompt/lora.ts` `<lora:>` の読み書き、`prompt/complete.ts` 補完
-- `infotext.ts` PNG の生成情報の読み取りと生成画面への反映、`infodiff.ts` 前の生成との違い、`recommend.ts` 作例の設定の変換、`api.ts` BFF の型と呼び出し
+- `infotext.ts` PNG の生成情報の読み取りと生成画面への反映、`infodiff.ts` 前の生成との違い、`recommend.ts` 作例の設定の変換、`civitai.ts` 投稿の LoRA と手元の LoRA の突き合わせ、`api.ts` BFF の型と呼び出し
 - `pages/` `components/` は React。`hooks.ts` にスマホのキーボード判定など
 
 ## Forge は黙って捨てる (事前確認が要る理由)

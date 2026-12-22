@@ -5,6 +5,7 @@ import { BottomNav, type Tab, tabs } from "./components/BottomNav";
 import { useForgeStatus, useJob, usePersistentState, usePrefs, useTyping } from "./hooks";
 import { GeneratePage } from "./pages/GeneratePage";
 import { GalleryPage } from "./pages/GalleryPage";
+import { CivitaiPage } from "./pages/CivitaiPage";
 import { ModelSettingsPage } from "./pages/ModelSettingsPage";
 import { CleanupPage } from "./pages/CleanupPage";
 import { ForgePage } from "./pages/ForgePage";
@@ -26,6 +27,9 @@ export function App() {
   // ワイルドカードも編集中の内容を失わないよう保持する
   const wildcardsOpened = useRef(false);
   if (nav.tab === "wildcards") wildcardsOpened.current = true;
+  // Civitai は探している途中の一覧を失わないよう保持する
+  const civitaiOpened = useRef(false);
+  if (nav.tab === "civitai") civitaiOpened.current = true;
   const [startError, setStartError] = useState<string | null>(null);
   const startForge = () => {
     setStartError(null);
@@ -47,6 +51,15 @@ export function App() {
     setForm((f) => ({ ...f, ...p }));
     setNav({ tab: "generate" });
     scrollTo(0, 0);
+  };
+
+  // Civitai の投稿を生成画面へ。上書きの確認でやめたら false
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const applyPost = (p: Partial<GenerateParams>, skipped: string[]) => {
+    if ((form.prompt.trim() || form.negative.trim()) && !confirm("いまの Prompt / Negative を投稿のもので上書きします")) return false;
+    applySettings(p);
+    setNotice({ text: skipped.length ? `投稿のプロンプトを入れました (そのまま使えないので変えなかった: ${skipped.join("、")})` : "投稿のプロンプトを入れました" });
+    return true;
   };
 
   // Forge が使える状態になったらモデル一覧などを取りにいく
@@ -111,6 +124,7 @@ export function App() {
             prefsState={prefsState}
             typing={typing}
             active={nav.tab === "generate"}
+            notice={notice}
             onCheckpointDeleted={(title) => setMeta((m) => m && { ...m, models: m.models.filter((x) => x.title !== title) })}
             onReloadCheckpoints={async () => {
               await api.refreshModels("checkpoint");
@@ -121,6 +135,11 @@ export function App() {
         {(nav.tab === "gallery" || galleryOpened.current) && (
           <div hidden={nav.tab !== "gallery"}>
             <GalleryPage active={nav.tab === "gallery"} meta={meta} onUseSettings={applySettings} />
+          </div>
+        )}
+        {(nav.tab === "civitai" || civitaiOpened.current) && (
+          <div hidden={nav.tab !== "civitai"}>
+            <CivitaiPage active={nav.tab === "civitai"} meta={meta} onUse={applyPost} />
           </div>
         )}
         {nav.tab === "cleanup" && <CleanupPage />}

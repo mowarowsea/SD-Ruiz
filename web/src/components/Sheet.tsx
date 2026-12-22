@@ -1,15 +1,19 @@
 import { type ReactNode, useEffect } from "react";
 
+/** 開いているシートの数。重ねて開いたシートを 1 枚閉じても、下のシートがある間は背景をスクロールさせない */
+let openSheets = 0;
+
 /** 下からせり上がるシート。背景タップか Esc で閉じる */
 export function Sheet({ open, onClose, title, aside, children }: { open: boolean; onClose: () => void; title: string; aside?: ReactNode; children: ReactNode }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
+    openSheets++;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      if (--openSheets === 0) document.body.style.overflow = "";
     };
   }, [open, onClose]);
 
