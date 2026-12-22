@@ -1,6 +1,8 @@
 // Civitai の公開 API。ブラウザ (下部ナビの「Civitai」) 用のモデル検索・投稿の一覧と、
 // 推奨設定 (recommend.ts) と共通の呼び出し・生成情報の読み取り。画像は中継せず、画面が Civitai の CDN から直接読む
 
+import { type Block, htmlToBlocks } from "./description.js";
+
 export class CivitaiError extends Error {
   constructor(
     readonly status: number,
@@ -209,6 +211,13 @@ export class CivitaiBrowser {
     if (cursor) p.set("cursor", cursor);
     const r = await this.ask(`${base}/images?${p}`);
     return { items: ((r.items ?? []) as Record<string, any>[]).map(toPost).filter((x): x is Post => !!x), next: nextCursor(r) };
+  }
+
+  /** モデルの説明と、そのバージョンの説明 (無ければ空) */
+  async description(modelId: number, versionId: number): Promise<{ model: Block[]; version: Block[] }> {
+    const m = await this.ask(`${base}/models/${modelId}`);
+    const v = ((m.modelVersions ?? []) as Record<string, any>[]).find((x) => Number(x.id) === versionId);
+    return { model: htmlToBlocks(String(m.description ?? "")), version: htmlToBlocks(String(v?.description ?? "")) };
   }
 
   /** ハッシュかバージョンの ID から、どのモデルかを調べる。Civitai に無ければ null */

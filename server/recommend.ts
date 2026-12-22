@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { civitai, CivitaiError, num, type Sample, toSample } from "./civitai.js";
+import { type GroqConfig, groqJson } from "./groq.js";
 
 export interface Range {
   min: number | null;
@@ -261,34 +262,9 @@ ${description.slice(0, 12_000)}
 ${summarizeSamples(samples, isLora)}`;
 }
 
-async function askGroq(apiKey: string, model: string, prompt: string): Promise<Recommendation> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: "You extract recommended generation settings for Stable Diffusion models. Answer with a single JSON object only." },
-          { role: "user", content: prompt },
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0,
-        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
-      }),
-      signal: AbortSignal.timeout(120_000),
-    });
-    // 無料枠の上限。言われた秒数だけ待って続ける
-    if (res.status === 429 && attempt < 5) {
-      const wait = Number(res.headers.get("retry-after")) || 30;
-      await sleep(Math.min(wait, 600) * 1000 + 500);
-      continue;
-    }
-    const body = (await res.json().catch(() => ({}))) as Record<string, any>;
-    if (!res.ok) throw new Error(`Groq ${res.status}: ${body.error?.message ?? ""}`);
-    return normalizeRec(JSON.parse(body.choices?.[0]?.message?.content ?? "{}"));
-  }
-}
+/** 裏で順に取るので、無料枠の上限なら長くても待つ */
+const askGroq = async (groq: GroqConfig, prompt: string) =>
+  normalizeRec(await groqJson(groq, "You extract recommended generation settings for Stable Diffusion models. Answer with a single JSON object only.", prompt, { retries: 5, maxWait: 600, giveUp: false }));
 
 /**
  * 返すときに整える (保存してあるのは LLM の答えのまま)。
@@ -424,7 +400,7 @@ export class RecommendStore {
   private names: ForgeNames = { samplers: [], schedulers: [] };
 
   constructor(
-    private groq: { apiKey: string | null; model: string },
+    private groq: GroqConfig,
     private pinnedUsers: string[],
   ) {}
 
@@ -600,7 +576,7 @@ export class RecommendStore {
       // Civitai のモデルの種類 (Checkpoint / LORA / LoCon / DoRA ...)
       const isLora = /lora|locon|dora|lycoris/i.test(String(model.type ?? ""));
       const trainedWords = Array.isArray(version.trainedWords) ? version.trainedWords.map(String) : [];
-      const rec = await askGroq(this.groq.apiKey, this.groq.model, buildPrompt(name, description, samples, this.names, isLora, trainedWords));
+      const rec = await askGroq(this.groq, buildPrompt(name, description, samples, this.names, isLora, trainedWords));
       return { ...done, status: "ok", error: null, rec };
     } catch (e) {
       // 消されたモデルは取り直さない。取れなかったときは、前に取ってあった推奨と作例を残す

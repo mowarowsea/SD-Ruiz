@@ -23,6 +23,7 @@ import { precheck, type PrecheckDeps } from "./precheck.js";
 import { type ModelParams, PrefsStore } from "./prefs.js";
 import { RecommendStore, sampleImagePath } from "./recommend.js";
 import { APG_CFG, dmd2Presets } from "./speed.js";
+import { TranslateError, Translator } from "./translate.js";
 import { commonDir, moveModelToTrash, Trash, TrashError } from "./trash.js";
 import { WildcardPreview, Wildcards } from "./wildcards.js";
 
@@ -33,6 +34,7 @@ export interface AppDeps {
   prefs: PrefsStore;
   recommend: Pick<RecommendStore, "ensure" | "view" | "refresh" | "idsOf">;
   civitai: CivitaiBrowser;
+  translator: Pick<Translator, "available" | "translate">;
   gallery: Gallery;
   tags: TagDictionary;
   wildcards: Wildcards;
@@ -57,6 +59,7 @@ export function defaultDeps(cfg: Config): AppDeps {
     prefs: new PrefsStore(),
     recommend: new RecommendStore({ apiKey: cfg.groqApiKey, model: cfg.groqModel }, cfg.pinnedCivitaiUsers),
     civitai: new CivitaiBrowser(),
+    translator: new Translator({ apiKey: cfg.groqApiKey, model: cfg.groqModel }, fileURLToPath(new URL("../cache/translations.json", import.meta.url))),
     gallery,
     tags: new TagDictionary(cfg.forgeDir && join(cfg.forgeDir, "extensions/a1111-sd-webui-tagcomplete/tags"), cfg.tagFile, cfg.translationFiles),
     wildcards: new Wildcards(cfg.forgeDir && join(cfg.forgeDir, "extensions/sd-dynamic-prompts/wildcards"), () => gallery.trashDir()),
@@ -71,7 +74,7 @@ export interface AppOptions {
 }
 
 export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {}) {
-  const { forge, jobs, prefs, recommend, civitai, gallery, tags, wildcards, launcher } = deps;
+  const { forge, jobs, prefs, recommend, civitai, translator, gallery, tags, wildcards, launcher } = deps;
   const server = Fastify({ logger: opts.logger ?? { level: "info" }, bodyLimit: 1024 * 1024 });
 
   // Tailscale 越しのスマホ向けに JS やタグ候補を圧縮して返す (画像は対象外)
@@ -79,7 +82,7 @@ export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {
 
   server.setErrorHandler((err, _req, reply) => {
     if (err instanceof ForgeError) return reply.code(502).send({ error: err.message });
-    if (err instanceof CivitaiUnavailable) return reply.code(502).send({ error: err.message });
+    if (err instanceof CivitaiUnavailable || err instanceof TranslateError) return reply.code(502).send({ error: err.message });
     if (err instanceof JobBusyError) return reply.code(409).send({ error: err.message });
     if (err instanceof TrashError) return reply.code(err.statusCode).send({ error: err.message });
     // バリデーションエラーや不正な JSON など、Fastify が 4xx と判定したもの
@@ -238,6 +241,19 @@ export async function createApp(cfg: Config, deps: AppDeps, opts: AppOptions = {
     "/api/civitai/posts",
     { schema: { querystring: { type: "object", required: ["version"], properties: { version: { type: "integer", minimum: 1 }, sort: { type: "string" }, cursor: { type: "string" } } } } },
     async (req) => civitai.posts(req.query.version, req.query.sort, req.query.cursor),
+  );
+
+  server.get<{ Querystring: { model: number; version: number } }>(
+    "/api/civitai/description",
+    { schema: { querystring: { type: "object", required: ["model", "version"], properties: { model: { type: "integer", minimum: 1 }, version: { type: "integer", minimum: 1 } } } } },
+    async (req) => ({ ...(await civitai.description(req.query.model, req.query.version)), translatable: translator.available }),
+  );
+
+  // 説明文は長いと 3 万字あるので、画面が見えているところだけ少しずつ頼む
+  server.post<{ Body: { texts: string[] } }>(
+    "/api/translate",
+    { schema: { body: { type: "object", required: ["texts"], properties: { texts: { type: "array", minItems: 1, maxItems: 200, items: { type: "string", maxLength: 20_000 } } } } } },
+    async (req) => ({ texts: await translator.translate(req.body.texts) }),
   );
 
   // 投稿の LoRA がどのモデルか (投稿者のファイル名からは分からないので、ハッシュかバージョンの ID で引く)

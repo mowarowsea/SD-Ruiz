@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { api, baseLabel, type CivitaiFound, civitaiImage, type CivitaiModel, type CivitaiPost, type GenerateParams, type Meta, type OwnedModels } from "../api";
 import { civitaiPageUrl, hashKey, lookupsFor, resolveLoras, shortCount, versionKey } from "../civitai";
 import { copyText } from "../clipboard";
+import { DescriptionCard, DescriptionSheet, useDescription } from "../components/Description";
 import { Heading } from "../components/Heading";
 import { BlurImg, CivitaiLink, R18Button, SampleDetail, SampleGrid, SampleInfo, SampleTile, useR18 } from "../components/Sample";
 import { Sheet } from "../components/Sheet";
@@ -258,42 +259,48 @@ function ModelSheet({ model, owned, r18, onClose, onOpen }: { model: CivitaiMode
   const shown = opts.all ? list.items : list.items.filter((p) => !p.noInfo);
   const ownedVersions = useMemo(() => new Set([...(owned?.checkpoints ?? []), ...(owned?.loras ?? [])].map((m) => m.versionId)), [owned]);
   const url = civitaiPageUrl(model.id, version.id);
+  const { desc, error: descError, retry } = useDescription(model.id, version.id);
+  const [reading, setReading] = useState(false);
   // プロンプト付きが出てこないのに、裏でどこまでも読み続けない
   const auto = shown.length * 4 >= list.items.length;
 
   return (
-    <Sheet open onClose={onClose} title="投稿された画像" aside={<CivitaiLink url={url} />}>
-      <p className="text-sm font-semibold break-words">{model.name}</p>
-      <p className="mt-0.5 text-2xs text-muted">{[model.creator && `@${model.creator}`, model.type, version.base].filter(Boolean).join(" · ")}</p>
-      <div className="mt-3 flex items-center gap-2">
-        <select value={version.id} onChange={(e) => setVersionId(Number(e.target.value))} aria-label="バージョン" className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-2 py-2 text-xs">
-          {model.versions.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name}
-              {v.base ? ` (${v.base})` : ""}
-              {ownedVersions.has(v.id) ? " ✓ 所持" : ""}
-            </option>
+    <>
+      <Sheet open onClose={onClose} title="投稿された画像" aside={<CivitaiLink url={url} />}>
+        <p className="text-sm font-semibold break-words">{model.name}</p>
+        <p className="mt-0.5 text-2xs text-muted">{[model.creator && `@${model.creator}`, model.type, version.base].filter(Boolean).join(" · ")}</p>
+        <div className="mt-3 flex items-center gap-2">
+          <select value={version.id} onChange={(e) => setVersionId(Number(e.target.value))} aria-label="バージョン" className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-2 py-2 text-xs">
+            {model.versions.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+                {v.base ? ` (${v.base})` : ""}
+                {ownedVersions.has(v.id) ? " ✓ 所持" : ""}
+              </option>
+            ))}
+          </select>
+          <CopyUrlButton url={url} />
+        </div>
+        {version.trainedWords.length > 0 && <p className="mt-2 font-mono text-2xs break-words text-muted">トリガー: {version.trainedWords.join(" / ")}</p>}
+        <DescriptionCard desc={desc} error={descError} onOpen={() => setReading(true)} onRetry={retry} />
+        <div className="mt-3 mb-2 flex items-center justify-between gap-2">
+          <button onClick={() => setOpts({ all: !opts.all })} aria-pressed={!opts.all} className={`rounded-full border px-2.5 py-1 text-2xs ${opts.all ? "border-line text-muted" : "border-accent text-accent"}`}>
+            プロンプト付きだけ
+          </button>
+          <button onClick={() => setSort(sort === "Newest" ? "Most Reactions" : "Newest")} className="rounded-full border border-line px-2.5 py-1 text-2xs text-muted">
+            {sort === "Newest" ? "新しい順" : "人気順"}
+          </button>
+        </div>
+        <SampleGrid>
+          {shown.map((p) => (
+            <SampleTile key={p.id} sample={p} src={civitaiImage(p.url, 450)} r18={r18} onClick={() => onOpen(p)} />
           ))}
-        </select>
-        <CopyUrlButton url={url} />
-      </div>
-      {version.trainedWords.length > 0 && <p className="mt-2 font-mono text-2xs break-words text-muted">トリガー: {version.trainedWords.join(" / ")}</p>}
-      <div className="mt-3 mb-2 flex items-center justify-between gap-2">
-        <button onClick={() => setOpts({ all: !opts.all })} aria-pressed={!opts.all} className={`rounded-full border px-2.5 py-1 text-2xs ${opts.all ? "border-line text-muted" : "border-accent text-accent"}`}>
-          プロンプト付きだけ
-        </button>
-        <button onClick={() => setSort(sort === "Newest" ? "Most Reactions" : "Newest")} className="rounded-full border border-line px-2.5 py-1 text-2xs text-muted">
-          {sort === "Newest" ? "新しい順" : "人気順"}
-        </button>
-      </div>
-      <SampleGrid>
-        {shown.map((p) => (
-          <SampleTile key={p.id} sample={p} src={civitaiImage(p.url, 450)} r18={r18} onClick={() => onOpen(p)} />
-        ))}
-      </SampleGrid>
-      {!list.loading && !list.error && !shown.length && <p className="pt-8 text-center text-sm text-muted">{list.items.length ? "プロンプト付きの投稿がまだ見つかりません" : "投稿がありません"}</p>}
-      <More next={list.next} loading={list.loading} error={list.error} auto={auto} onMore={list.more} />
-    </Sheet>
+        </SampleGrid>
+        {!list.loading && !list.error && !shown.length && <p className="pt-8 text-center text-sm text-muted">{list.items.length ? "プロンプト付きの投稿がまだ見つかりません" : "投稿がありません"}</p>}
+        <More next={list.next} loading={list.loading} error={list.error} auto={auto} onMore={list.more} />
+      </Sheet>
+      {reading && desc && <DescriptionSheet desc={desc} name={model.name} versionName={version.name} url={url} onClose={() => setReading(false)} />}
+    </>
   );
 }
 

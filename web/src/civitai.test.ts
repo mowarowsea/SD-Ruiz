@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CivitaiPost, OwnedModels } from "./api";
-import { hashKey, lookupsFor, resolveLoras, shortCount, versionKey } from "./civitai";
+import { chunkBlocks, hashKey, lookupsFor, resolveLoras, shortCount, versionKey } from "./civitai";
 
 const post = (p: Partial<CivitaiPost>): CivitaiPost => ({
   id: 1, url: "", width: 0, height: 0, nsfwLevel: 1, prompt: "", negative: "", steps: null, cfg: null, sampler: null, scheduler: null, seed: null, clipSkip: null,
@@ -43,4 +43,15 @@ describe("resolveLoras", () => {
 
 it("shortCount", () => {
   expect([999, 1449, 49803, 1664948].map(shortCount)).toEqual(["999", "1.4K", "50K", "1.7M"]);
+});
+
+describe("chunkBlocks", () => {
+  const b = (kind: "h" | "p", n: number) => ({ kind, text: "x".repeat(n), depth: 0 });
+  it("大きさを超える前と、半分を過ぎた見出しの前で切る。並びは変えない", () => {
+    const blocks = [b("h", 5), b("p", 50), b("h", 5), b("p", 80), b("p", 300), b("p", 1)];
+    const chunks = chunkBlocks(blocks, 100);
+    expect(chunks.map((c) => c.length)).toEqual([2, 2, 1, 1]);
+    expect(chunks.flat()).toEqual(blocks);
+    expect(chunkBlocks([])).toEqual([]);
+  });
 });

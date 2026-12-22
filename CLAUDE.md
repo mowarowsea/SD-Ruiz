@@ -55,6 +55,9 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 | `prefs.ts` | お気に入り・最近・モデルごと / ベースモデルごとの設定 (`data/prefs.json`) | ファイル |
 | `recommend.ts` | Civitai の説明文と作例 → Groq で推奨設定の JSON に。`data/recommended.json` と作例画像 | Civitai、Groq、ファイル (SHA256 で数 GB 読むことがある) |
 | `civitai.ts` | Civitai の呼び出しと生成情報の読み取り (`recommend.ts` と共通)、Civitai ブラウザのモデル検索・投稿一覧 (答えは 5 分メモリに覚えるだけ) | Civitai |
+| `description.ts` | Civitai の説明文 (HTML) を段落の並びに直す | なし |
+| `translate.ts` | 説明文の和訳。訳は `cache/translations.json` | Groq、ファイル |
+| `groq.ts` | Groq の呼び出しと無料枠の上限の待ち (`recommend.ts` と `translate.ts` で共通) | Groq |
 | `dictionary.ts` | タグ補完・和訳・逆引き (tagcomplete の CSV)。直した訳は `data/translations.csv` | ファイル |
 | `wildcards.ts` | Dynamic Prompts の wildcards/ の編集 | ファイル |
 | `launcher.ts` | LocalLauncher に Forge の起動 / 再起動 / ログを頼む | LocalLauncher |
@@ -93,6 +96,7 @@ Forge は渡したものが無くても教えてくれない。知らない Chec
 | `data/recommended.json` / `data/model-hashes.json` / `data/recommend-images/` | recommend.ts | 推奨と作例を取り直す (Groq を呼び直す。ハッシュは数 GB 読み直す) |
 | `data/bench/` | tools/bench.ts | ベンチの結果 |
 | `cache/thumbs/` | library.ts | 作り直すだけ |
+| `cache/translations.json` | translate.ts | 説明文を訳し直す (Groq の無料枠を使う) |
 
 `data/` の JSON は一時ファイルに書いてから入れ替え、壊れていれば `.broken` に退けて空から始める。テストはどれにも触らない。
 

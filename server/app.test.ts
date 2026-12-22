@@ -85,6 +85,7 @@ beforeEach(async () => {
     prefs: new PrefsStore(join(tmp.dir, "prefs.json")),
     recommend,
     civitai: new CivitaiBrowser(),
+    translator: { available: true, translate: vi.fn(async (ts: string[]) => ts.map((t) => `訳:${t}`)) },
     gallery: gallery as unknown as Gallery,
     tags: new TagDictionary(tagsDir, "danbooru.csv", [], join(tmp.dir, "translations.csv")),
     wildcards: new Wildcards(wildcardsDir, () => gallery.trashDir()),
@@ -457,6 +458,17 @@ describe("Civitai ブラウザ", () => {
     const r = await get("/api/civitai/models");
     expect(r.statusCode).toBe(502);
     expect(r.json().error).toContain("503");
+  });
+
+  it("説明文と、和訳できるかを返す", async () => {
+    forge.state.extra["/api/v1/models/7"] = () => new Response(JSON.stringify({ id: 7, description: "<p>all</p>", modelVersions: [{ id: 8, description: "<p>v8</p>" }, { id: 9, description: null }] }));
+    expect((await get("/api/civitai/description?model=7&version=8")).json()).toEqual({
+      model: [{ kind: "p", text: "all", depth: 0 }],
+      version: [{ kind: "p", text: "v8", depth: 0 }],
+      translatable: true,
+    });
+    expect((await get("/api/civitai/description?model=7&version=9")).json().version).toEqual([]);
+    expect((await get("/api/civitai/description?model=7")).statusCode).toBe(400);
   });
 
   it("投稿はバージョンの指定が要る", async () => {

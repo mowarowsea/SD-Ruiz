@@ -1,6 +1,6 @@
 // Civitai の投稿のプロンプトを、手元の LoRA に合わせて書き換える
 
-import type { CivitaiFound, CivitaiPost, OwnedModels } from "./api";
+import type { CivitaiFound, CivitaiPost, DescriptionBlock, OwnedModels } from "./api";
 import { addLora, findLoras, removeLora, setLoraWeight } from "./prompt/lora";
 
 /** 手元に無い LoRA。found は Civitai でどのモデルか分かったもの */
@@ -77,6 +77,21 @@ export function resolveLoras(post: CivitaiPost, owned: OwnedModels, found: Reado
 
 /** PowerDowner などに渡すページの URL */
 export const civitaiPageUrl = (modelId: number, versionId: number) => `https://civitai.com/models/${modelId}?modelVersionId=${versionId}`;
+
+/** 説明文を、1 回で和訳を頼む大きさに分ける (Groq の無料枠は回数も 1 分あたりの量も限られる)。なるべく見出しの前で切る */
+export function chunkBlocks(blocks: DescriptionBlock[], max = 3000): DescriptionBlock[][] {
+  const out: DescriptionBlock[][] = [];
+  let size = 0;
+  for (const b of blocks) {
+    if (!out.length || size + b.text.length > max || (b.kind === "h" && size > max / 2)) {
+      out.push([]);
+      size = 0;
+    }
+    out[out.length - 1].push(b);
+    size += b.text.length;
+  }
+  return out;
+}
 
 /** 1664948 → "1.7M" */
 export function shortCount(n: number) {

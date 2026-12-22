@@ -183,6 +183,21 @@ export interface CivitaiModel {
   versions: { id: number; name: string; base: string | null; trainedWords: string[] }[];
 }
 
+/** 説明文の段落 (server/description.ts の Block) */
+export interface DescriptionBlock {
+  kind: "h" | "p" | "li" | "pre";
+  text: string;
+  depth: number;
+}
+
+export interface CivitaiDescription {
+  model: DescriptionBlock[];
+  /** 選んだバージョンの説明 */
+  version: DescriptionBlock[];
+  /** 和訳できるか (Groq のキーがあるか) */
+  translatable: boolean;
+}
+
 export interface CivitaiFound {
   modelId: number;
   versionId: number;
@@ -403,6 +418,8 @@ export const api = {
     if (cursor) p.set("cursor", cursor);
     return request<{ items: CivitaiPost[]; next: string | null }>(`/api/civitai/posts?${p}`);
   },
+  civitaiDescription: (model: number, version: number) => request<CivitaiDescription>(`/api/civitai/description?model=${model}&version=${version}`),
+  translate: (texts: string[]) => post<{ texts: string[] }>("/api/translate", { texts }).then((r) => r.texts),
   /** ハッシュかバージョンの ID から、どのモデルかを調べる */
   civitaiFind: (by: { hash: string } | { version: number }) => request<{ found: CivitaiFound | null }>(`/api/civitai/find?${"hash" in by ? `hash=${encodeURIComponent(by.hash)}` : `version=${by.version}`}`).then((r) => r.found),
   civitaiOwned: () => request<OwnedModels>("/api/civitai/owned"),
