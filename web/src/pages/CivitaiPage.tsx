@@ -1,11 +1,11 @@
-import { faArrowUpRightFromSquare, faCheck, faChevronLeft, faCopy, faDownload, faHeart, faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faCopy, faDownload, faHeart, faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, baseLabel, type CivitaiFound, civitaiImage, type CivitaiModel, type CivitaiPost, type GenerateParams, type Meta, type OwnedModels } from "../api";
 import { civitaiPageUrl, hashKey, lookupsFor, resolveLoras, shortCount, versionKey } from "../civitai";
 import { copyText } from "../clipboard";
 import { Heading } from "../components/Heading";
-import { SampleInfo } from "../components/RecommendSheet";
+import { BlurImg, CivitaiLink, R18Button, SampleDetail, SampleGrid, SampleInfo, SampleTile, useR18 } from "../components/Sample";
 import { Sheet } from "../components/Sheet";
 import { BaseBadge, FilterChips } from "../components/Thumb";
 import { usePersistentState } from "../hooks";
@@ -33,7 +33,6 @@ const orders = [
   { id: "all", label: "全期間の人気", sort: "Most Downloaded", period: "AllTime" },
   { id: "new", label: "新しい順", sort: "Newest", period: "AllTime" },
 ];
-const isR18 = (level: number) => level >= 4;
 
 /** 続きのある一覧。条件 (fetchPage) が変わったら初めから読み直す */
 function usePaged<T extends { id: number }>(fetchPage: (cursor?: string) => Promise<{ items: T[]; next: string | null }>) {
@@ -104,17 +103,6 @@ function More({ next, loading, error, auto = true, onMore }: { next: string | nu
   );
 }
 
-/** Civitai の画像。R18 は隠す設定ならぼかす */
-function CivitaiImg({ url, nsfwLevel, r18, width = 450 }: { url: string; nsfwLevel: number; r18: boolean; width?: number }) {
-  const hide = isR18(nsfwLevel) && !r18;
-  return (
-    <>
-      <img src={civitaiImage(url, width)} alt="" loading="lazy" decoding="async" className={`size-full object-cover ${hide ? "scale-110 blur-xl" : ""}`} />
-      {hide && <span className="absolute inset-0 grid place-items-center text-xs text-white/80">R18</span>}
-    </>
-  );
-}
-
 function CopyUrlButton({ url, children = "URL をコピー" }: { url: string; children?: ReactNode }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   useEffect(() => {
@@ -133,8 +121,7 @@ function CopyUrlButton({ url, children = "URL をコピー" }: { url: string; ch
 /** Civitai のモデルを探し、そのモデルで作られた投稿のプロンプトを生成画面へ持っていく */
 export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Meta | null; onUse: (patch: Partial<GenerateParams>, skipped: string[]) => boolean }) {
   const [filter, setFilter] = usePersistentState<{ type: ModelType; base: string; order: string }>("ruiz.civitai", { type: "checkpoint", base: "", order: "month" });
-  // R18 の表示は「推奨と作例」と同じ設定を使う
-  const [opts, setOpts] = usePersistentState("ruiz.samples", { r18: false });
+  const [r18, setR18] = useR18();
   const [input, setInput] = useState("");
   const [q, setQ] = useState("");
   const order = orders.find((o) => o.id === filter.order) ?? orders[0];
@@ -189,11 +176,7 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
       <Heading
         as="h1"
         info={"Civitai のモデルを探して、そのモデルで作られた投稿を見られます。気に入った投稿のプロンプトは生成画面に入れられます (持っていないモデルでも)。\nダウンロードはしません。モデルのページの URL をコピーできます。"}
-        aside={
-          <button onClick={() => setOpts({ r18: !opts.r18 })} aria-pressed={opts.r18} className={`rounded-full border px-2.5 py-1 text-2xs ${opts.r18 ? "border-accent text-accent" : "border-line text-muted"}`}>
-            R18 を表示
-          </button>
-        }
+        aside={<R18Button value={r18} onChange={setR18} />}
       >
         Civitai
       </Heading>
@@ -237,12 +220,12 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
         </select>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <SampleGrid>
         {list.items.map((m) => {
-          const cover = opts.r18 ? m.cover : (m.safeCover ?? m.cover);
+          const cover = r18 ? m.cover : (m.safeCover ?? m.cover);
           return (
             <button key={m.id} onClick={() => openModel(m)} className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface2 text-left">
-              {cover && <CivitaiImg url={cover.url} nsfwLevel={cover.nsfwLevel} r18={opts.r18} />}
+              {cover && <BlurImg src={civitaiImage(cover.url, 450)} nsfwLevel={cover.nsfwLevel} r18={r18} />}
               <span className="absolute inset-x-1.5 top-1.5 flex items-start justify-between">
                 <BaseBadge label={baseLabel(m.versions[0].base)} />
                 {ownedModels.has(m.id) && <span className="rounded-md bg-accent px-1.5 py-0.5 text-2xs leading-none text-accent-ink">所持</span>}
@@ -261,11 +244,11 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
             </button>
           );
         })}
-      </div>
+      </SampleGrid>
       {!list.loading && !list.error && !list.items.length && <p className="pt-10 text-center text-sm text-muted">モデルが見つかりません</p>}
       {active && <More next={list.next} loading={list.loading} error={list.error} onMore={list.more} />}
 
-      {model && <ModelSheet model={model} owned={owned} r18={opts.r18} onClose={() => !post && back()} onOpen={openPost} />}
+      {model && <ModelSheet model={model} owned={owned} r18={r18} onClose={() => !post && back()} onOpen={openPost} />}
       {post && (
         <PostSheet
           post={post}
@@ -322,25 +305,14 @@ function ModelSheet({ model, owned, r18, onClose, onOpen }: { model: CivitaiMode
           {sort === "Newest" ? "新しい順" : "人気順"}
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <SampleGrid>
         {shown.map((p) => (
-          <button key={p.id} onClick={() => onOpen(p)} className="relative overflow-hidden rounded-xl bg-surface2" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "2 / 3" }}>
-            <CivitaiImg url={p.url} nsfwLevel={p.nsfwLevel} r18={r18} />
-            {p.noInfo && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-2xs text-white/90">生成情報なし</span>}
-          </button>
+          <SampleTile key={p.id} sample={p} src={civitaiImage(p.url, 450)} r18={r18} onClick={() => onOpen(p)} />
         ))}
-      </div>
+      </SampleGrid>
       {!list.loading && !list.error && !shown.length && <p className="pt-8 text-center text-sm text-muted">{list.items.length ? "プロンプト付きの投稿がまだ見つかりません" : "投稿がありません"}</p>}
       <More next={list.next} loading={list.loading} error={list.error} auto={auto} onMore={list.more} />
     </Sheet>
-  );
-}
-
-function CivitaiLink({ url }: { url: string }) {
-  return (
-    <a href={url} target="_blank" rel="noreferrer" className="text-accent">
-      Civitai <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-2xs" />
-    </a>
   );
 }
 
@@ -367,47 +339,34 @@ function PostSheet({ post, owned, meta, onClose, onUse }: { post: CivitaiPost; o
   const { map, done } = useFoundLoras(post, owned);
   const known = !!owned?.known;
   const resolved = useMemo(() => (owned && known ? resolveLoras(post, owned, map) : { prompt: post.prompt, renamed: [], missing: [] }), [post, owned, known, map]);
-  const hasLora = post.loraVersions.length > 0 || /<lora:/i.test(post.prompt);
+  const hasLora = !post.noInfo && (post.loraVersions.length > 0 || /<lora:/i.test(post.prompt));
 
   return (
     <Sheet open wide onClose={onClose} title="投稿" aside={post.by && `@${post.by}`}>
-      <button onClick={onClose} className="mb-3 text-xs text-accent">
-        <FontAwesomeIcon icon={faChevronLeft} /> 一覧へ
-      </button>
-      {/* 幅の広い画面では、画像の横にプロンプトを並べる */}
-      <div className="sm:grid sm:grid-cols-2 sm:items-start sm:gap-5">
-        <img src={civitaiImage(post.url, 1024)} alt="" className="mx-auto max-h-[50vh] rounded-xl object-contain sm:sticky sm:top-0 sm:max-h-[75vh]" />
-        <div className="min-w-0">
-          {post.noInfo ? (
-            <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">この投稿には生成情報 (プロンプトや設定) が付いていないので、見るだけです</p>
-          ) : (
-            <>
-              {post.extras.length > 0 && <p className="mt-3 text-2xs text-muted">{post.extras.join(" と ")} で仕上げた画像です (同じ設定でも、ここまでの絵にはなりません)</p>}
-              {hasLora && !known && <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">{owned ? "Forge が止まっているので、LoRA を持っているか確かめられません。プロンプトは投稿のままです" : "持っている LoRA を確かめています…"}</p>}
-              {known && hasLora && !done && <p className="mt-3 text-2xs text-muted">LoRA を Civitai で調べています…</p>}
-              {known && done && resolved.missing.length > 0 && (
-                <div className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">
-                  <p>持っていない LoRA (プロンプトには入れていません)</p>
-                  <ul className="mt-1.5 space-y-1.5">
-                    {resolved.missing.map((m) => (
-                      <li key={m.name} className="flex items-center gap-2">
-                        <span className="min-w-0 flex-1 font-mono text-2xs break-all">
-                          {m.name}
-                          {!m.found && <span className="text-muted"> (Civitai で見つかりません)</span>}
-                        </span>
-                        {m.found && <CopyUrlButton url={civitaiPageUrl(m.found.modelId, m.found.versionId)}>URL</CopyUrlButton>}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {resolved.renamed.length > 0 && <p className="mt-2 text-2xs break-all text-muted">手元の名前に直した LoRA: {resolved.renamed.map((r) => `${r.from} → ${r.to}`).join("、")}</p>}
-              {/* 調べ終わる前に使うと、名前の違う手持ちの LoRA まで外れてしまうので、終わるまで出さない */}
-              {(done || !hasLora) && <SampleInfo sample={{ ...post, prompt: resolved.prompt }} meta={meta} useNote="Checkpoint は今のまま変えません" onUse={onUse} />}
-            </>
-          )}
-        </div>
-      </div>
+      <SampleDetail src={civitaiImage(post.url, 1024)} onBack={onClose}>
+        {post.extras.length > 0 && <p className="mt-3 text-2xs text-muted">{post.extras.join(" と ")} で仕上げた画像です (同じ設定でも、ここまでの絵にはなりません)</p>}
+        {hasLora && !known && <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">{owned ? "Forge が止まっているので、LoRA を持っているか確かめられません。プロンプトは投稿のままです" : "持っている LoRA を確かめています…"}</p>}
+        {known && hasLora && !done && <p className="mt-3 text-2xs text-muted">LoRA を Civitai で調べています…</p>}
+        {hasLora && known && done && resolved.missing.length > 0 && (
+          <div className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">
+            <p>持っていない LoRA (プロンプトには入れていません)</p>
+            <ul className="mt-1.5 space-y-1.5">
+              {resolved.missing.map((m) => (
+                <li key={m.name} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 font-mono text-2xs break-all">
+                    {m.name}
+                    {!m.found && <span className="text-muted"> (Civitai で見つかりません)</span>}
+                  </span>
+                  {m.found && <CopyUrlButton url={civitaiPageUrl(m.found.modelId, m.found.versionId)}>URL</CopyUrlButton>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {resolved.renamed.length > 0 && <p className="mt-2 text-2xs break-all text-muted">手元の名前に直した LoRA: {resolved.renamed.map((r) => `${r.from} → ${r.to}`).join("、")}</p>}
+        {/* 調べ終わる前に使うと、名前の違う手持ちの LoRA まで外れてしまうので、終わるまで出さない */}
+        {(done || !hasLora) && <SampleInfo sample={{ ...post, prompt: resolved.prompt }} meta={meta} useNote="Checkpoint は今のまま変えません" onUse={onUse} />}
+      </SampleDetail>
     </Sheet>
   );
 }

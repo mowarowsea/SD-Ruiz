@@ -1,14 +1,10 @@
-import { faArrowRotateRight, faArrowUpRightFromSquare, faChevronLeft } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRotateRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type ReactNode, useState } from "react";
 import { formatRange, sampleImage, type GenerateParams, type Meta, type RecommendView, type Sample } from "../api";
-import { usePersistentState } from "../hooks";
-import { sampleParams, schedulerLabel } from "../recommend";
-import { PromptEditor } from "./PromptEditor";
+import { schedulerLabel } from "../recommend";
+import { CivitaiLink, isR18, R18Button, SampleDetail, SampleGrid, SampleInfo, SampleTile, useR18 } from "./Sample";
 import { Sheet } from "./Sheet";
-
-/** R18 (nsfwLevel: 4 R / 8 X / 16 XXX) */
-const isR18 = (s: Sample) => s.nsfwLevel >= 4;
 
 /** モデル (Checkpoint / LoRA) の推奨設定と作例。作例のプロンプト・設定を生成画面に入れられる */
 export function RecommendSheet({
@@ -34,7 +30,7 @@ export function RecommendSheet({
   useNote?: string;
 }) {
   const [selected, setSelected] = useState<Sample | null>(null);
-  const [opts, setOpts] = usePersistentState("ruiz.samples", { r18: false });
+  const [r18, setR18] = useR18();
   const [refreshing, setRefreshing] = useState(false);
   const close = () => {
     setSelected(null);
@@ -55,21 +51,20 @@ export function RecommendSheet({
     }
   };
 
-  const link = view?.url && (
-    <a href={view.url} target="_blank" rel="noreferrer" className="text-accent">
-      Civitai <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-2xs" />
-    </a>
-  );
+  const link = view?.url && <CivitaiLink url={view.url} />;
 
   if (selected)
     return (
-      <Sheet open={open} onClose={close} title="作例" aside={link}>
-        <SampleDetail sample={selected} v={entry?.imagesTriedAt ?? 0} useNote={useNote} meta={meta} onBack={() => setSelected(null)} onUse={(patch, skipped) => onUse(patch, skipped) && close()} />
+      <Sheet open={open} wide onClose={close} title="作例" aside={link}>
+        <SampleDetail src={sampleImage(selected, "full", entry?.imagesTriedAt ?? 0)} onBack={() => setSelected(null)}>
+          {selected.by && <p className="mt-3 text-2xs text-muted">@{selected.by} さんの投稿 (作者の作例ではありません)</p>}
+          <SampleInfo sample={selected} useNote={useNote} meta={meta} onUse={(patch, skipped) => onUse(patch, skipped) && close()} />
+        </SampleDetail>
       </Sheet>
     );
 
   return (
-    <Sheet open={open} onClose={close} title="推奨と作例" aside={link}>
+    <Sheet open={open} wide onClose={close} title="推奨と作例" aside={link}>
       {(entry?.name || name || canRefresh) && (
         <div className="mb-3 flex items-center gap-3">
           <p className="min-w-0 flex-1 truncate text-xs text-muted">
@@ -124,25 +119,13 @@ export function RecommendSheet({
               作例 ({samples.length})
               {samples.some((s) => s.by) && <span className="ml-1.5 text-2xs font-normal text-muted">@ はほかの人の投稿</span>}
             </h3>
-            {samples.some(isR18) && (
-              <button onClick={() => setOpts({ r18: !opts.r18 })} className={`rounded-full border px-2.5 py-1 text-2xs ${opts.r18 ? "border-accent text-accent" : "border-line text-muted"}`}>
-                R18 を表示
-              </button>
-            )}
+            {samples.some((s) => isR18(s.nsfwLevel)) && <R18Button value={r18} onChange={setR18} />}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <SampleGrid>
             {samples.map((s) => (
-              <button key={s.url} onClick={() => setSelected(s)} className="relative overflow-hidden rounded-xl bg-surface2" style={{ aspectRatio: s.width && s.height ? `${s.width} / ${s.height}` : "2 / 3" }}>
-                <img src={sampleImage(s, "thumb", entry?.imagesTriedAt)} alt="" loading="lazy" className={`size-full object-cover ${isR18(s) && !opts.r18 ? "scale-110 blur-xl" : ""}`} />
-                {isR18(s) && !opts.r18 && <span className="absolute inset-0 grid place-items-center text-xs text-white/80">R18</span>}
-                {(s.noInfo || s.by) && (
-                  <span className={`absolute bottom-1.5 left-1.5 max-w-[calc(100%-12px)] truncate rounded-md px-1.5 py-0.5 text-2xs ${s.pinned ? "bg-accent text-accent-ink" : "bg-black/60 text-white/90"}`}>
-                    {[s.by && `@${s.by}`, s.noInfo && "生成情報なし"].filter(Boolean).join(" · ")}
-                  </span>
-                )}
-              </button>
+              <SampleTile key={s.url} sample={s} src={sampleImage(s, "thumb", entry?.imagesTriedAt)} r18={r18} by={s.by} accent={s.pinned} onClick={() => setSelected(s)} />
             ))}
-          </div>
+          </SampleGrid>
         </>
       )}
     </Sheet>
@@ -176,67 +159,5 @@ function Row({ label, mono = false, children }: { label: string; mono?: boolean;
       <dt className="w-20 flex-none text-xs text-muted">{label}</dt>
       <dd className={`min-w-0 flex-1 break-words ${mono ? "font-mono text-xs" : "text-sm"}`}>{children}</dd>
     </div>
-  );
-}
-
-function SampleDetail({ sample, v, useNote, meta, onBack, onUse }: { sample: Sample; v: number; useNote?: string; meta: Meta | null; onBack: () => void; onUse: (patch: Partial<GenerateParams>, skipped: string[]) => void }) {
-  return (
-    <div>
-      <button onClick={onBack} className="mb-3 text-xs text-accent">
-        <FontAwesomeIcon icon={faChevronLeft} /> 一覧へ
-      </button>
-      <img src={sampleImage(sample, "full", v)} alt="" className="mx-auto max-h-[50vh] rounded-xl object-contain" />
-      {sample.by && <p className="mt-3 text-2xs text-muted">@{sample.by} さんの投稿 (作者の作例ではありません)</p>}
-      {sample.noInfo ? (
-        <p className="mt-3 rounded-lg bg-surface2 px-3 py-2 text-xs leading-relaxed">この作例には生成情報 (プロンプトや設定) が付いていないので、見るだけです</p>
-      ) : (
-        <SampleInfo sample={sample} useNote={useNote} meta={meta} onUse={onUse} />
-      )}
-    </div>
-  );
-}
-
-/** 作例の生成情報と、生成画面に入れるボタン */
-export function SampleInfo({ sample, useNote, meta, onUse }: { sample: Sample; useNote?: string; meta: Meta | null; onUse: (patch: Partial<GenerateParams>, skipped: string[]) => void }) {
-  const params = [
-    sample.width && `${sample.width}×${sample.height}`,
-    sample.steps !== null && `${sample.steps}st`,
-    sample.cfg !== null && `CFG ${sample.cfg}`,
-    sample.sampler,
-    sample.scheduler,
-    sample.clipSkip !== null && `Clip skip ${sample.clipSkip}`,
-    sample.seed !== null && `Seed ${sample.seed}`,
-  ].filter(Boolean);
-  const prompts = { prompt: sample.prompt, negative: sample.negative };
-  return (
-    <>
-      <p className="mt-3 font-mono text-2xs text-muted">{params.join(" · ")}</p>
-      <div className="mt-3 mb-1.5 text-2xs tracking-wider text-muted uppercase">Prompt</div>
-      <PromptEditor value={sample.prompt} readOnly copyable />
-      {sample.negative && (
-        <>
-          <div className="mt-3 mb-1.5 text-2xs tracking-wider text-muted uppercase">Negative</div>
-          <PromptEditor value={sample.negative} readOnly copyable />
-        </>
-      )}
-      <div className="mt-4 flex gap-2">
-        <button onClick={() => onUse(prompts, [])} className="flex-1 rounded-2xl border border-accent py-3 text-sm font-semibold text-accent">
-          プロンプトを使う
-        </button>
-        <button
-          onClick={() => {
-            const { patch, skipped } = sampleParams(meta, sample);
-            onUse({ ...prompts, ...patch }, skipped);
-          }}
-          className="flex-1 rounded-2xl bg-accent py-3 text-sm font-semibold text-accent-ink"
-        >
-          設定も使う
-        </button>
-      </div>
-      <p className="mt-2 text-2xs text-muted">
-        いまの Prompt / Negative を上書きします (Seed は変えません)
-        {useNote && `。${useNote}`}
-      </p>
-    </>
   );
 }
