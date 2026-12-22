@@ -109,7 +109,7 @@ Forge Neo の Gradio UI を使わず、生成エンジンとしてだけ利用�
   - 「全部置換」でまとめて置き換える。パネルの「元に戻す」で 1 回ずつ戻せる (スマホには Ctrl+Z が無いため)。置き換えたあとに手で書き換えていたら、それも消えることを確かめてから戻す
 - 簡易翻訳
   - タグ単位: 辞書による即時表示 (オフライン)。プロンプトの外には出さない (長いプロンプトが読みにくくなるため)
-    - 辞書は tagcomplete 向けの和訳 CSV (boorutan/booru-japanese-tag の `danbooru-machine-jp.csv` と `danbooru-jp.csv`、MIT) を tagcomplete の `tags/` に置き、`translationFiles` で読む (後ろが優先)。機械翻訳がほとんどで質が悪いので、使用回数の多い一般タグは訳を作り直して `server/tag-ja.csv` に置き、その上に重ねる (いまは上位 1,000 件。言い換えを「、」で並べ、どの言葉からも引けるようにする。[経緯](docs/adr/2026-12-22_tag_ja_rewrite.md))。直した訳は `data/translations.csv` に入り、辞書より優先
+    - 辞書は tagcomplete 向けの和訳 CSV (boorutan/booru-japanese-tag の `danbooru-machine-jp.csv` と `danbooru-jp.csv`、MIT) を tagcomplete の `tags/` に置き、`translationFiles` で読む (後ろが優先)。機械翻訳がほとんどで質が悪いので、使用回数の多い一般タグは訳を作り直して `server/tag-ja.csv` に置き、その上に重ねる (いまは使用回数 3,000 回以上の約 4,500 件。言い換えを「、」で並べ、どの言葉からも引けるようにする。[経緯](docs/adr/2026-12-22_tag_ja_rewrite.md))。直した訳は `data/translations.csv` に入り、辞書より優先
     - 補完の窓: タグ名の隣に訳を出す (無ければ「訳なし」)
     - 範囲を選ぶと (選び終えて少し待つと)、範囲の中のタグを訳つきで補完の窓に並べる。両端は単語の途中でもタグの切れ目まで広げ、LoRA・ワイルドカード・重み・変数は除く。別名はもとのタグにして引く。候補をタップすると訳を直せる
     - 逆引き: 日本語を打つと訳から英語のタグを補完する (訳の前方一致 → 部分一致、件数順。「、」で並べた言い換えはどれも前方一致として扱う)
