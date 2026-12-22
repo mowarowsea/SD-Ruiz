@@ -2,7 +2,7 @@
 
 > 状態: 採用
 > 日付: 2026-12-22
-> 仕様: [SPEC.md](../../SPEC.md)「Civitai ブラウザ (Extras)」
+> 仕様: [SPEC.md](../../SPEC.md)「Civitai ブラウザ」
 > 主なコード: `server/civitai.ts`, `web/src/pages/CivitaiPage.tsx`, `web/src/civitai.ts`
 
 ## 背景
@@ -14,7 +14,7 @@ Civitai のサイトは遅い。「推奨と作例」は手持ちのモデルだ
 
 ## 決めたこと
 
-- SD-Ruiz の Extras に置く。見つけたプロンプトをそのまま生成に回せるのが一番の価値で、Sampler 名の変換・プロンプトの表示・手持ちモデルの Civitai ID もそのまま使える
+- SD-Ruiz の中に置く (初めは Extras、同じ日に下部ナビへ移した → [2026-12-22_nav_and_extras_menu.md](2026-12-22_nav_and_extras_menu.md))。見つけたプロンプトをそのまま生成に回せるのが一番の価値で、Sampler 名の変換・プロンプトの表示・手持ちモデルの Civitai ID もそのまま使える
 - 入口はモデルの一覧。モデルを開くとそのバージョンの投稿が並び、投稿を開いてプロンプトを生成画面に入れる
 - 投稿は `modelVersionId` で引く。`modelId` で引くと、試したモデルでは 50 件とも生成情報が返らなかった
 - 持っていない LoRA はプロンプトから外して、何を外したかを見せる。Forge は知らない LoRA を黙って無視するので、残すと効いていないことに気づけない。

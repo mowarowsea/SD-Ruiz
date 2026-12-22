@@ -40,7 +40,7 @@ export async function resolveModules(checkpoint: string, deps: PrecheckDeps): Pr
   const modules = deps.modulesFor(checkpoint, family);
   const label = family ?? "このモデル";
   if (!modules.length) {
-    if (archNeedsModules.has(archOf(family) ?? "")) throw new SetupError(`${label} は Text Encoder と VAE を別に指定しないと使えません。Extras の「モデルの設定」で選んでください`);
+    if (archNeedsModules.has(archOf(family) ?? "")) throw new SetupError(`${label} は Text Encoder と VAE を別に指定しないと使えません。右上のメニューの「モデルの設定」で選んでください`);
     return { family, modules: [] };
   }
   const have = new Set((await deps.forge.modules()).map((m) => m.model_name));
@@ -48,7 +48,7 @@ export async function resolveModules(checkpoint: string, deps: PrecheckDeps): Pr
   if (missing.length)
     throw new SetupError(
       `${label} に使う Text Encoder / VAE が Forge にありません: ${missing.join(", ")}。` +
-        "models/text_encoder か models/VAE に置いて Forge を再起動するか (Forge は起動したときにしか一覧を読みません)、Extras の「モデルの設定」で選び直してください",
+        "models/text_encoder か models/VAE に置いて Forge を再起動するか (Forge は起動したときにしか一覧を読みません)、右上のメニューの「モデルの設定」で選び直してください",
     );
   return { family, modules };
 }

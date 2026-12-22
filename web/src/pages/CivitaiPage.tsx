@@ -237,7 +237,7 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
         </select>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {list.items.map((m) => {
           const cover = opts.r18 ? m.cover : (m.safeCover ?? m.cover);
           return (

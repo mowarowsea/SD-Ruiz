@@ -1,4 +1,4 @@
-// Civitai の公開 API。ブラウザ (Extras の「Civitai」) 用のモデル検索・投稿の一覧と、
+// Civitai の公開 API。ブラウザ (下部ナビの「Civitai」) 用のモデル検索・投稿の一覧と、
 // 推奨設定 (recommend.ts) と共通の呼び出し・生成情報の読み取り。画像は中継せず、画面が Civitai の CDN から直接読む
 
 export class CivitaiError extends Error {

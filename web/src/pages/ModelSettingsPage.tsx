@@ -249,7 +249,7 @@ function ModulePicker({ selected, modules, onChange }: { selected: string[]; mod
 }
 
 const modulesInfo =
-  "一覧は Forge が models/VAE と models/text_encoder から作ったものです。Forge は起動したときにしか一覧を読み直さないので、ファイルを置いたのに一覧に無ければ Forge を再起動してください (Extras の「Forge 起動・診断」から)";
+  "一覧は Forge が models/VAE と models/text_encoder から作ったものです。Forge は起動したときにしか一覧を読み直さないので、ファイルを置いたのに一覧に無ければ Forge を再起動してください (右上のメニューの「Forge 起動・診断」から)";
 
 /** 小見出し。info があれば (i) を押したときだけ説明を出す */
 function Row({ label, note, info }: { label: string; note?: string | null; info?: string }) {

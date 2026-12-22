@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, type ForgeStatus, type GenerateParams, type Meta } from "./api";
 import { defaultForm, toForm } from "./form";
 import { BottomNav, type Tab, tabs } from "./components/BottomNav";
+import { ExtrasMenu } from "./components/ExtrasMenu";
 import { useForgeStatus, useJob, usePersistentState, usePrefs, useTyping } from "./hooks";
 import { GeneratePage } from "./pages/GeneratePage";
 import { GalleryPage } from "./pages/GalleryPage";
@@ -76,13 +77,21 @@ export function App() {
         style={{ background: "var(--hd-bg)", backdropFilter: "var(--hd-blur)", WebkitBackdropFilter: "var(--hd-blur)" }}
       >
         <div className="mx-auto flex max-w-(--w-main) items-center justify-between px-4" style={{ height: "var(--hd-h)" }}>
-          <div className="flex items-center gap-2 font-serif leading-none tracking-wide" style={{ fontSize: "var(--hd-name)" }}>
+          <button
+            onClick={() => (nav.tab === "generate" ? scrollTo(0, 0) : setNav({ tab: "generate" }))}
+            aria-label="SD-Ruiz (生成画面へ)"
+            className="flex h-full items-center gap-2 font-serif leading-none tracking-wide"
+            style={{ fontSize: "var(--hd-name)" }}
+          >
             <img src="/favicon.svg" alt="" width={28} height={28} className="block" style={{ width: "var(--hd-mark)", height: "var(--hd-mark)" }} />
             <span>
               SD-Ru<span className="text-accent">i</span>z
             </span>
+          </button>
+          <div className="-mr-3 flex items-center gap-1">
+            <ForgeBadge status={status} serverDown={serverDown} />
+            <ExtrasMenu tab={nav.tab} onChange={(tab) => setNav({ tab })} />
           </div>
-          <ForgeBadge status={status} serverDown={serverDown} />
         </div>
       </header>
 
