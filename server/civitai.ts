@@ -97,6 +97,8 @@ export interface BrowseVersion {
   name: string;
   base: string | null;
   trainedWords: string[];
+  /** 有料の間だけ入る。until はアーリーアクセスの終わる時刻 (null は、待っても無料にならない) */
+  paid: { until: string | null } | null;
 }
 
 export interface BrowseModel {
@@ -133,6 +135,12 @@ export function toPost(img: Record<string, any>): Post | null {
   return { ...s, id: Number(img.id), ...(typeof img.username === "string" ? { by: img.username } : {}), loraHashes, loraVersions, extras };
 }
 
+/** 一覧の availability はアーリーアクセス中でも "Public" なので使えない */
+function toPaid(p: Record<string, any> | null | undefined): BrowseVersion["paid"] {
+  if (p?.permanent === true) return { until: null };
+  return typeof p?.endsAt === "string" && !Number.isNaN(Date.parse(p.endsAt)) ? { until: p.endsAt } : null;
+}
+
 export function toModel(m: Record<string, any>): BrowseModel {
   const versions = (m.modelVersions ?? []) as Record<string, any>[];
   const images = versions.flatMap((v) => (v.images ?? []) as Record<string, any>[]);
@@ -152,6 +160,7 @@ export function toModel(m: Record<string, any>): BrowseModel {
       name: String(v.name),
       base: v.baseModel ?? null,
       trainedWords: Array.isArray(v.trainedWords) ? v.trainedWords.filter((w: unknown): w is string => typeof w === "string" && !!w.trim()) : [],
+      paid: toPaid(v.paidAccess),
     })),
   };
 }

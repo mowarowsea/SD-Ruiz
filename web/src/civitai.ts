@@ -1,6 +1,6 @@
 // Civitai の投稿のプロンプトを、手元の LoRA に合わせて書き換える
 
-import type { CivitaiFound, CivitaiPost, DescriptionBlock, OwnedModels } from "./api";
+import type { CivitaiFound, CivitaiPaid, CivitaiPost, DescriptionBlock, OwnedModels } from "./api";
 import { addLora, findLoras, removeLora, setLoraWeight } from "./prompt/lora";
 
 /** 手元に無い LoRA。found は Civitai でどのモデルか分かったもの */
@@ -91,6 +91,17 @@ export function chunkBlocks(blocks: DescriptionBlock[], max = 3000): Description
     size += b.text.length;
   }
   return out;
+}
+
+/** "アーリーアクセス 12/30 まで" / "有料"。期限を過ぎたら null (読み込んだままの一覧でも消えるよう、いまの時刻と比べる)。time は時刻も付ける */
+export function paidLabel(paid: CivitaiPaid | null, now: number, time = false) {
+  if (!paid) return null;
+  if (!paid.until) return "有料";
+  const d = new Date(paid.until);
+  if (d.getTime() <= now) return null;
+  const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const today = d.toDateString() === new Date(now).toDateString();
+  return `アーリーアクセス ${today ? `今日 ${hm}` : `${d.getMonth() + 1}/${d.getDate()}${time ? ` ${hm}` : ""}`} まで`;
 }
 
 /** 1664948 → "1.7M" */

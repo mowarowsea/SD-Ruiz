@@ -43,7 +43,14 @@ describe("toModel", () => {
     });
     expect(m.cover?.url).toBe("r");
     expect(m.safeCover?.url).toBe("s");
-    expect(m.versions).toEqual([{ id: 2, name: "v1", base: "Illustrious", trainedWords: [] }]);
+    expect(m.versions).toEqual([{ id: 2, name: "v1", base: "Illustrious", trainedWords: [], paid: null }]);
+  });
+
+  it("アーリーアクセスの期限と、ずっと有料のものを読む", () => {
+    const paid = (paidAccess: unknown) => toModel({ id: 1, name: "m", type: "LORA", modelVersions: [{ id: 2, name: "v1", availability: "Public", paidAccess }] }).versions[0].paid;
+    expect(paid({ permanent: false, endsAt: "2026-12-30T11:47:00.102Z" })).toEqual({ until: "2026-12-30T11:47:00.102Z" });
+    expect(paid({ permanent: true, endsAt: null })).toEqual({ until: null });
+    expect([null, undefined, {}, { permanent: false, endsAt: "?" }].map(paid)).toEqual([null, null, null, null]);
   });
 });
 

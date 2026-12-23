@@ -2,7 +2,7 @@ import { faCheck, faCopy, faDownload, faHeart, faMagnifyingGlass } from "@fortaw
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, baseLabel, type CivitaiFound, civitaiImage, type CivitaiModel, type CivitaiPost, type GenerateParams, type Meta, type OwnedModels } from "../api";
-import { civitaiPageUrl, hashKey, lookupsFor, resolveLoras, shortCount, versionKey } from "../civitai";
+import { civitaiPageUrl, hashKey, lookupsFor, paidLabel, resolveLoras, shortCount, versionKey } from "../civitai";
 import { copyText } from "../clipboard";
 import { DescriptionCard, DescriptionSheet, useDescription } from "../components/Description";
 import { Heading } from "../components/Heading";
@@ -68,6 +68,23 @@ function usePaged<T extends { id: number }>(fetchPage: (cursor?: string) => Prom
   }, [load]);
   return { ...state, more: () => void load(state.next ?? undefined) };
 }
+
+/** 1 分ごとに進む時刻。開いたままでも、アーリーアクセスの印が期限で消えるように */
+function useNow(active: boolean) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, [active]);
+  return now;
+}
+
+/** 「アーリーアクセス 12/30 まで」「有料」の印 */
+const PaidBadge = ({ label, className }: { label: string; className: string }) => (
+  <span className={`inline-block rounded-md bg-amber-300 px-1.5 py-0.5 text-2xs leading-none text-black ${className}`}>{label}</span>
+);
 
 /** 一覧の一番下。見えたら続きを読む。auto が false なら押したときだけ */
 function More({ next, loading, error, auto = true, onMore }: { next: string | null; loading: boolean; error: string | null; auto?: boolean; onMore: () => void }) {
@@ -140,6 +157,7 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
   }, [active]);
   const ownedModels = useMemo(() => new Set([...(owned?.checkpoints ?? []), ...(owned?.loras ?? [])].map((m) => m.modelId)), [owned]);
 
+  const now = useNow(active);
   const [model, setModel] = useState<CivitaiModel | null>(null);
   const [post, setPost] = useState<CivitaiPost | null>(null);
 
@@ -205,6 +223,8 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
       <SampleGrid>
         {list.items.map((m) => {
           const cover = r18 ? m.cover : (m.safeCover ?? m.cover);
+          // 開いて最初に出る、いちばん新しいバージョンのもの
+          const paid = paidLabel(m.versions[0].paid, now);
           return (
             <button key={m.id} onClick={() => setModel(m)} className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface2 text-left">
               {cover && <BlurImg src={civitaiImage(cover.url, 450)} nsfwLevel={cover.nsfwLevel} r18={r18} />}
@@ -213,6 +233,7 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
                 {ownedModels.has(m.id) && <span className="rounded-md bg-accent px-1.5 py-0.5 text-2xs leading-none text-accent-ink">所持</span>}
               </span>
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2 pt-8 pb-2 text-white">
+                {paid && <PaidBadge label={paid} className="mb-1" />}
                 <span className="line-clamp-2 text-xs leading-snug font-semibold">{m.name}</span>
                 <span className="mt-0.5 flex gap-2.5 text-2xs text-white/70">
                   <span>
@@ -230,7 +251,7 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
       {!list.loading && !list.error && !list.items.length && <p className="pt-10 text-center text-sm text-muted">モデルが見つかりません</p>}
       {active && <More next={list.next} loading={list.loading} error={list.error} onMore={list.more} />}
 
-      {model && <ModelSheet model={model} owned={owned} r18={r18} onClose={() => setModel(null)} onOpen={setPost} />}
+      {model && <ModelSheet model={model} owned={owned} now={now} r18={r18} onClose={() => setModel(null)} onOpen={setPost} />}
       {post && (
         <PostSheet
           post={post}
@@ -249,7 +270,7 @@ export function CivitaiPage({ active, meta, onUse }: { active: boolean; meta: Me
 }
 
 /** モデルのバージョンと、そのバージョンで作られた投稿 */
-function ModelSheet({ model, owned, r18, onClose, onOpen }: { model: CivitaiModel; owned: OwnedModels | null; r18: boolean; onClose: () => void; onOpen: (p: CivitaiPost) => void }) {
+function ModelSheet({ model, owned, now, r18, onClose, onOpen }: { model: CivitaiModel; owned: OwnedModels | null; now: number; r18: boolean; onClose: () => void; onOpen: (p: CivitaiPost) => void }) {
   const [versionId, setVersionId] = useState(model.versions[0].id);
   const [sort, setSort] = useState("Most Reactions");
   const [opts, setOpts] = usePersistentState("ruiz.civitai.posts", { all: false });
@@ -259,6 +280,7 @@ function ModelSheet({ model, owned, r18, onClose, onOpen }: { model: CivitaiMode
   const shown = opts.all ? list.items : list.items.filter((p) => !p.noInfo);
   const ownedVersions = useMemo(() => new Set([...(owned?.checkpoints ?? []), ...(owned?.loras ?? [])].map((m) => m.versionId)), [owned]);
   const url = civitaiPageUrl(model.id, version.id);
+  const paid = paidLabel(version.paid, now, true);
   const { desc, error: descError, retry } = useDescription(model.id, version.id);
   const [reading, setReading] = useState(false);
   // プロンプト付きが出てこないのに、裏でどこまでも読み続けない
@@ -271,16 +293,21 @@ function ModelSheet({ model, owned, r18, onClose, onOpen }: { model: CivitaiMode
         <p className="mt-0.5 text-2xs text-muted">{[model.creator && `@${model.creator}`, model.type, version.base].filter(Boolean).join(" · ")}</p>
         <div className="mt-3 flex items-center gap-2">
           <select value={version.id} onChange={(e) => setVersionId(Number(e.target.value))} aria-label="バージョン" className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-2 py-2 text-xs">
-            {model.versions.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-                {v.base ? ` (${v.base})` : ""}
-                {ownedVersions.has(v.id) ? " ✓ 所持" : ""}
-              </option>
-            ))}
+            {model.versions.map((v) => {
+              const label = paidLabel(v.paid, now);
+              return (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                  {v.base ? ` (${v.base})` : ""}
+                  {ownedVersions.has(v.id) ? " ✓ 所持" : ""}
+                  {label ? ` · ${label}` : ""}
+                </option>
+              );
+            })}
           </select>
           <CopyUrlButton url={url} />
         </div>
+        {paid && <PaidBadge label={paid} className="mt-2" />}
         {version.trainedWords.length > 0 && <p className="mt-2 font-mono text-2xs break-words text-muted">トリガー: {version.trainedWords.join(" / ")}</p>}
         <DescriptionCard desc={desc} error={descError} onOpen={() => setReading(true)} onRetry={retry} />
         <div className="mt-3 mb-2 flex items-center justify-between gap-2">

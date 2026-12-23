@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CivitaiPost, OwnedModels } from "./api";
-import { chunkBlocks, hashKey, lookupsFor, resolveLoras, shortCount, versionKey } from "./civitai";
+import { chunkBlocks, hashKey, lookupsFor, paidLabel, resolveLoras, shortCount, versionKey } from "./civitai";
 
 const post = (p: Partial<CivitaiPost>): CivitaiPost => ({
   id: 1, url: "", width: 0, height: 0, nsfwLevel: 1, prompt: "", negative: "", steps: null, cfg: null, sampler: null, scheduler: null, seed: null, clipSkip: null,
@@ -43,6 +43,19 @@ describe("resolveLoras", () => {
 
 it("shortCount", () => {
   expect([999, 1449, 49803, 1664948].map(shortCount)).toEqual(["999", "1.4K", "50K", "1.7M"]);
+});
+
+it("paidLabel は期限を過ぎたら消える", () => {
+  const end = new Date(2026, 11, 30, 20, 5);
+  const p = { until: end.toISOString() };
+  const at = (day: number, h: number) => new Date(2026, 11, day, h).getTime();
+  expect(paidLabel(p, at(23, 9))).toBe("アーリーアクセス 12/30 まで");
+  expect(paidLabel(p, at(23, 9), true)).toBe("アーリーアクセス 12/30 20:05 まで");
+  expect(paidLabel(p, at(30, 9))).toBe("アーリーアクセス 今日 20:05 まで");
+  expect(paidLabel(p, end.getTime() - 1)).not.toBeNull();
+  expect(paidLabel(p, end.getTime())).toBeNull();
+  expect(paidLabel({ until: null }, at(31, 0))).toBe("有料");
+  expect(paidLabel(null, 0)).toBeNull();
 });
 
 describe("chunkBlocks", () => {

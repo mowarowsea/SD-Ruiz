@@ -180,7 +180,12 @@ export interface CivitaiModel {
   /** R18 でない表紙 */
   safeCover: { url: string; nsfwLevel: number } | null;
   /** 1 つ以上ある */
-  versions: { id: number; name: string; base: string | null; trainedWords: string[] }[];
+  versions: { id: number; name: string; base: string | null; trainedWords: string[]; paid: CivitaiPaid | null }[];
+}
+
+/** 有料のバージョン。until はアーリーアクセスの終わる時刻 (null は、待っても無料にならない) */
+export interface CivitaiPaid {
+  until: string | null;
 }
 
 /** 説明文の段落 (server/description.ts の Block) */
