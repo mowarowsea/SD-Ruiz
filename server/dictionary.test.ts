@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TagDictionary, tagJaPath, tagKey } from "./dictionary.js";
@@ -102,7 +102,8 @@ describe("TagDictionary", () => {
       expect(better().search("青").map((h) => h.name)).toEqual(["blue_hair", "blue_sky"]);
     });
 
-    it("同梱の訳は、空欄や書き間違いが無い", () => {
+    // data/ は git に入れないので、手元に無ければ飛ばす
+    it.skipIf(!existsSync(tagJaPath))("手元の訳 (data/tag-ja.csv) は、空欄や書き間違いが無い", () => {
       const lines = readFileSync(tagJaPath, "utf8").trim().split(/\r?\n/);
       expect(lines.filter((l) => !/^[^,]+,[^,]+$/.test(l) || /、、|,、|、$/.test(l))).toEqual([]);
       expect(new Set(lines.map((l) => l.split(",")[0])).size).toBe(lines.length);

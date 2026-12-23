@@ -1,4 +1,4 @@
-// プロンプト補完の材料: tagcomplete のタグ CSV と和訳 CSV、作り直した訳 (tag-ja.csv)、自分で直した訳 (data/translations.csv)
+// プロンプト補完の材料: tagcomplete のタグ CSV と和訳 CSV、作り直した訳 (data/tag-ja.csv)、自分で直した訳 (data/translations.csv)
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -83,8 +83,8 @@ function parseTranslationCsv(text: string, map = new Map<string, string>()) {
   return map;
 }
 
-/** よく使うタグの訳を作り直したもの。言い換えを「、」で並べ、どの言葉からも引けるようにしてある */
-export const tagJaPath = fileURLToPath(new URL("./tag-ja.csv", import.meta.url));
+/** よく使うタグの訳を作り直したもの。言い換えを「、」で並べ、どの言葉からも引けるようにしてある。公開リポジトリに載せないよう data/ に置く (無ければ配布の訳だけで動く) */
+export const tagJaPath = fileURLToPath(new URL("../data/tag-ja.csv", import.meta.url));
 export const defaultUserTranslationPath = fileURLToPath(new URL("../data/translations.csv", import.meta.url));
 const hasJapanese = (s: string) => /[^\x00-\x7f]/.test(s);
 

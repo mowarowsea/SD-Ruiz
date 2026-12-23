@@ -59,8 +59,7 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 | `description.ts` | Civitai の説明文 (HTML) を段落の並びに直す | なし |
 | `translate.ts` | 説明文の和訳。訳は `cache/translations.json` | Groq、ファイル |
 | `groq.ts` | Groq の呼び出しと無料枠の上限の待ち (`recommend.ts` と `translate.ts` で共通) | Groq |
-| `dictionary.ts` | タグ補完・和訳・逆引き (tagcomplete の CSV)。直した訳は `data/translations.csv` | ファイル |
-| `tag-ja.csv` | 作り直したタグの訳 (`タグ,訳、言い換え`)。配布の訳より優先。`dictionary.ts` が読む | — |
+| `dictionary.ts` | タグ補完・和訳・逆引き (tagcomplete の CSV)。作り直した訳 `data/tag-ja.csv` は配布の訳より優先、自分で直した訳 `data/translations.csv` が一番強い | ファイル |
 | `fuzzy.ts` | うろ覚えの綴りから近いタグを探す (重み付きの編集距離)。`dictionary.ts` が使う | なし |
 | `wildcards.ts` | Dynamic Prompts の wildcards/ の編集 | ファイル |
 | `launcher.ts` | LocalLauncher に Forge の起動 / 再起動 / ログを頼む | LocalLauncher |
@@ -96,6 +95,7 @@ Forge は渡したものが無くても教えてくれない。知らない Chec
 | `data/prefs.json` | prefs.ts | お気に入り・最近・モデルごとの設定が消える |
 | `data/last/` (`job.json` + `N.png`) | jobs.ts | 「最後に成功した状態」への復帰ができなくなるだけ |
 | `data/translations.csv` | dictionary.ts | 自分で直した訳が消える |
+| `data/tag-ja.csv` (`タグ,訳、言い換え`) | 手で置く (Claude が作り直したタグの訳) | 作り直した訳が消え、配布の訳に戻る。git に無いので復元できない |
 | `data/recommended.json` / `data/model-hashes.json` / `data/recommend-images/` | recommend.ts | 推奨と作例を取り直す (Groq を呼び直す。ハッシュは数 GB 読み直す) |
 | `data/bench/` | tools/bench.ts | ベンチの結果 |
 | `cache/thumbs/` | library.ts | 作り直すだけ |
