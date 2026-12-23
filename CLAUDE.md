@@ -23,6 +23,7 @@ Forge Neo を生成エンジンとして使う、スマホファーストの txt
 ## 守ること
 
 - Forge Neo 本体のコードは変更しない。連携は REST API (`/sdapi/v1/*`) 経由のみ。生成処理に手を入れるなら拡張として `forge-extensions/<名前>/` に置き、Forge の `extensions/` からジャンクションでつなぐ (読み込みには Forge の再起動が要る)
+- バックエンドは将来 reForge などに替わるかもしれない。Forge Neo だけに通じるもの (API のパス・項目名・スクリプト名) は `server/forge.ts` `jobs.ts` `speed.ts` `gallery.ts` (IIB) `web/src/infotext.ts` (生成情報) に閉じ込め、ほかへ広げない ([経緯](docs/adr/2026-12-24_keep_backend_swappable.md))
 - 会話・ドキュメント・コミットメッセージ・コードのコメントは日本語
 - 仕様が決まったら SPEC.md を更新する。ロジックを直したら同じ名前の `.test.ts` も直す
 - Forge が落ちた原因を調べたら `server/forge-knowledge.ts` に足す (見分け方・原因・対処と、`seen` に日付と状況)
